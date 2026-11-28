@@ -142,6 +142,25 @@ await call('GET', '/admin/audit-logs?limit=5', { token: adminToken });
 await call('GET', '/admin/audit-logs', { token: kho, expect: [403] });
 await call('GET', '/me/notifications', { token: user });
 
+// --- TỰ BUILD TỦ LẠNH ---
+const parts = await call('GET', '/fridge-components');
+check(`Danh mục linh kiện tủ lạnh: ${parts?.items?.length} linh kiện`, parts?.items?.length >= 10);
+const rec = await call('GET', '/fridge-builds/recommend?volume=40');
+check(`Gợi ý cấu hình 40 lít: ${rec?.tech}, ${rec?.result?.specs?.totalPowerW} W, tương thích = ${rec?.result?.ok}`, rec?.result?.ok === true);
+const sku = (s) => parts?.items?.find((x) => x.sku === s)?.id;
+const bad = await call('POST', '/fridge-builds/check', { body: { items: [sku('CAB-PU-250'), sku('PEL-12706'), sku('EVA-RB-140')].map((componentId) => ({ componentId })) } });
+check(`Cấu hình sai bị chặn (${bad?.checks?.filter((c) => c.level === 'error').length} lỗi)`, bad?.ok === false);
+await call('POST', '/fridge-builds', { token: user, expect: [400], body: { mode: 'ASSEMBLED', items: bad ? [{ componentId: sku('CAB-PU-250') }] : [], contactName: 'A', phone: '0901234567', address: 'HCM' } });
+const fb = await call('POST', '/fridge-builds', { token: user, expect: [201], body: { mode: 'ASSEMBLED', items: rec?.items ?? [], contactName: 'Sinh Viên Test', phone: '0901234567', address: '1 Võ Văn Ngân, Thủ Đức' } });
+check(`Đặt tủ lạnh cá nhân hóa ${fb?.code}: ${fb?.totalCost}đ`, fb?.status === 'NEW' && fb?.totalCost > 0);
+await call('POST', '/fridge-builds', { expect: [401], body: { mode: 'DIY', items: rec?.items ?? [] } });
+const adminBuilds = await call('GET', `/admin/fridge-builds?q=${fb?.code}`, { token: adminToken });
+check('Admin thấy đơn build mới', adminBuilds?.items?.some((b) => b.id === fb?.id));
+const upd = await call('PATCH', `/admin/fridge-builds/${fb?.id}`, { token: adminToken, body: { status: 'ASSEMBLING' } });
+check(`Admin chuyển đơn sang ${upd?.status}`, upd?.status === 'ASSEMBLING');
+await call('POST', `/fridge-builds/${fb?.id}/cancel`, { token: user, expect: [400] }); // đang lắp thì không tự hủy
+await call('POST', '/fridge-components', { token: user, expect: [403], body: { sku: 'X-1', category: 'ACCESSORY', name: 'x', price: 1 } });
+
 await call('POST', '/auth/logout', { body: { refreshToken: refreshed?.refreshToken } });
 void reg;
 console.log(`\nKết quả: ${passed} đạt, ${failed} lỗi`);

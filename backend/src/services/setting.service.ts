@@ -15,6 +15,11 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'warranty.AIR_CONDITIONER': { value: 24, description: 'Thời hạn bảo hành máy lạnh (tháng)' },
   'warranty.REFRIGERATOR': { value: 24, description: 'Thời hạn bảo hành tủ lạnh (tháng)' },
   'warranty.FREEZER': { value: 24, description: 'Thời hạn bảo hành tủ đông (tháng)' },
+  'fridgeBuild.assemblyFee': { value: 450000, description: 'Tự build tủ lạnh: phí thợ lắp ráp (đ)' },
+  'fridgeBuild.gasService': { value: 450000, description: 'Tự build tủ lạnh: phí hàn ống & nạp gas cho tủ dùng máy nén (đ)' },
+  'fridgeBuild.shippingAssembled': { value: 200000, description: 'Tự build tủ lạnh: phí giao tủ đã lắp (đ)' },
+  'fridgeBuild.shippingParts': { value: 35000, description: 'Tự build tủ lạnh: phí giao linh kiện tự lắp (đ)' },
+  'fridgeBuild.electricPrice': { value: 3000, description: 'Giá điện để ước tính tiền điện (đ/kWh)' },
 };
 
 export async function getSettings(): Promise<Record<string, unknown>> {

@@ -56,6 +56,11 @@ router.post('/tickets', p('tickets:write'), c.createTicket);
 router.patch('/tickets/:id', p('tickets:write', 'tickets:work'), c.updateTicket);
 router.delete('/tickets/:id', p('tickets:write'), c.deleteTicket);
 
+// 5b. Đơn build tủ lạnh (tủ lạnh cá nhân hóa / mua linh kiện tự lắp)
+router.get('/fridge-builds', p('tickets:read'), c.listFridgeBuilds);
+router.get('/fridge-builds/:id', p('tickets:read'), c.getFridgeBuild);
+router.patch('/fridge-builds/:id', p('tickets:write'), c.updateFridgeBuild);
+
 // 6. Bảo trì định kỳ
 router.get('/maintenance/rules', p('tickets:read'), c.listRules);
 router.put('/maintenance/rules', p('settings:write', 'tickets:write'), c.upsertRule);

@@ -2,6 +2,7 @@
 import 'dotenv/config';
 
 import app from './app';
+import { fridgeComponentService } from './services/fridgeBuild.service';
 
 import {
   connectDatabase,
@@ -14,6 +15,10 @@ const HOST = '0.0.0.0';
 async function startServer(): Promise<void> {
   try {
     await connectDatabase();
+
+    // Lần đầu chạy: nạp sẵn danh mục linh kiện tủ lạnh (bảng trống mới nạp)
+    const seeded = await fridgeComponentService.ensureDefaults().catch((e) => { console.error('Không nạp được linh kiện tủ lạnh:', e?.code || e); return 0; });
+    if (seeded) console.log(`Đã nạp ${seeded} linh kiện tủ lạnh mặc định`);
 
     const server = app.listen(PORT, HOST, () => {
       console.log('========================================');

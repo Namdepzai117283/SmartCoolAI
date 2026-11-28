@@ -27,3 +27,14 @@ Windows: bấm đúp `backend/CHAY-BACKEND.cmd`.
 Tài khoản mẫu: `admin@smartcool.vn / Admin@123456` · `demo@smartcool.vn / Demo@123456`
 
 **Trang quản trị**: chạy backend rồi mở `http://localhost:5000/admin` (nhân viên: `kho@`, `cskh@`, `ktv.hung@smartcool.vn` / `Staff@123456`). Đăng nhập Google: đặt `GOOGLE_CLIENT_ID` (xem `docs/DATABASE_SERVER.md` mục 5).
+
+## Tự build tủ lạnh
+
+Trang web `#build` cho khách tự chọn linh kiện như build PC: vỏ tủ, nguồn lạnh (block máy nén / sò Peltier), dàn lạnh, dàn nóng, mạch điều khiển, nguồn điện, phụ kiện.
+
+- **Tủ lạnh cá nhân hóa**: khách chọn cấu hình, kỹ thuật viên lắp ráp, chạy thử rồi giao tận nhà.
+- **Tự lắp (DIY)**: gợi ý linh kiện theo dung tích, giao linh kiện kèm hướng dẫn lắp từng bước.
+- Server kiểm tra tương thích (`backend/src/services/fridgeBuild.rules.ts`): công suất lạnh ≥ tải nhiệt vỏ tủ, dàn nóng thải được nhiệt lạnh + điện, nguồn đủ tải theo điện áp, đúng công nghệ; tính tổng công suất điện, kWh/ngày, tiền điện/tháng và giá.
+- Admin: trang **Linh kiện tủ lạnh** (thêm/sửa giá, thông số) và **Đơn build tủ lạnh** (xác nhận, gán kỹ thuật viên, cập nhật trạng thái). Phí lắp ráp, giao hàng, nạp gas sửa ở **Cấu hình**.
+- API: `GET /api/fridge-components`, `POST /api/fridge-builds/check`, `GET /api/fridge-builds/recommend?volume=50`, `GET /api/fridge-builds/guide?tech=PELTIER`, `POST /api/fridge-builds` (JWT), `GET|PATCH /api/admin/fridge-builds`.
+- Lần chạy đầu server tự nạp 30 linh kiện mẫu nếu bảng còn trống.

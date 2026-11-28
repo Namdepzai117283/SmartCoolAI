@@ -10,6 +10,7 @@ import { notificationService } from '../services/notification.service';
 import { settingService } from '../services/setting.service';
 import { auditService } from '../services/audit.service';
 import { demoDataService } from '../services/demoData.service';
+import { fridgeBuildService } from '../services/fridgeBuild.service';
 
 // Controller mỏng: đọc request → gọi Service → trả JSON
 export const adminController = {
@@ -54,6 +55,11 @@ export const adminController = {
   createTicket: handle((req) => ticketService.create(actorOf(req), req.body), 201),
   updateTicket: handle((req) => ticketService.update(actorOf(req), req.params.id, req.body)),
   deleteTicket: handle((req) => ticketService.remove(actorOf(req), req.params.id)),
+
+  // Đơn build tủ lạnh
+  listFridgeBuilds: handle((req) => fridgeBuildService.adminList(req.query)),
+  getFridgeBuild: handle((req) => fridgeBuildService.adminGet(req.params.id)),
+  updateFridgeBuild: handle((req) => fridgeBuildService.adminUpdate(actorOf(req), req.params.id, req.body)),
 
   // Bảo trì định kỳ
   listRules: handle(() => maintenanceService.listRules()),
