@@ -1162,16 +1162,16 @@ function bTicker(){const pick=['COOLING','POWER','CONTROLLER','CABINET'].map(c=>
 // ---- LM Studio (gọi thẳng từ trình duyệt) ----
 const LM_KEY='smartcool_lmstudio';
 const lmCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(LM_KEY)||'{}');}catch{}return{url:(c.url||'http://localhost:1234').replace(/\/+$/,''),model:c.model||'qwen/qwen3-vl-8b'};};
-const lmClean=s=>String(s||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+const lmClean=s=>{const seen=new Set(),out=[];for(const l of String(s||'').replace(/<think>[\s\S]*?<\/think>/g,'').split('\n')){const k=l.replace(/^[\s*•-]+/,'').trim().toLowerCase();if(k.length>12){if(seen.has(k))continue;seen.add(k);}if(!k&&out.length&&!out[out.length-1].trim())continue;out.push(l);}return out.join('\n').trim();};
 async function lmChat(messages,max=900){const c=lmCfg(),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),120000);
- try{const r=await fetch(c.url+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:c.model,messages,temperature:.4,max_tokens:max,stream:false}),signal:ctl.signal});
+ try{const r=await fetch(c.url+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:c.model,messages,temperature:.5,top_p:.9,max_tokens:max,repeat_penalty:1.18,frequency_penalty:.6,presence_penalty:.3,stream:false}),signal:ctl.signal});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&(j.error.message||j.error))||'LM Studio trả lỗi '+r.status);return lmClean(j.choices&&j.choices[0]&&j.choices[0].message.content);}
  catch(e){if(ctl.signal.aborted)throw new Error('LM Studio phản hồi quá lâu. Model có thể đang tải, thử lại sau ít giây.');if(e instanceof TypeError)throw new Error(`Không kết nối được LM Studio tại ${c.url}. Kiểm tra đã Start Server và bật Enable CORS.`);throw e;}
  finally{clearTimeout(t);}}
 (()=>{const c=lmCfg();$('#bLmUrl').value=c.url;$('#bLmModel').value=c.model;})();
 $('#bLmTest').onclick=async()=>{try{localStorage.setItem(LM_KEY,JSON.stringify({url:$('#bLmUrl').value.trim()||'http://localhost:1234',model:$('#bLmModel').value.trim()||'qwen/qwen3-vl-8b'}));}catch{}
  const c=lmCfg(),m=$('#bLmMsg');m.textContent='Đang kiểm tra…';
- try{const r=await fetch(c.url+'/v1/models',{signal:AbortSignal.timeout(6000)});const ids=((await r.json()).data||[]).map(x=>x.id);
+ try{const r=await fetch(c.url+'/v1/models',{signal:AbortSignal.timeout(20000)});const ids=((await r.json()).data||[]).map(x=>x.id);
   m.innerHTML=ids.length?`Kết nối được. Model đang có: <b>${ids.map(bEsc).join(', ')}</b>${ids.includes(c.model)?'':'<br>⚠ Chưa thấy model "'+bEsc(c.model)+'", hãy chọn đúng tên.'}`:'Kết nối được nhưng chưa tải model nào.';}
  catch{m.textContent=`Không kết nối được ${c.url}. Mở LM Studio → Developer → Start Server, bật Enable CORS.`;}};
 // ---- Quét linh kiện ----
@@ -1206,7 +1206,9 @@ $('#bScanRes').onclick=e=>{const a=e.target.closest('[data-add]');if(!a)return;c
 // ---- Tư vấn AI ----
 function bPrompt(){const cat=B.cat,f=cat.fees,n=x=>x.toLocaleString('vi-VN'),label=Object.fromEntries(cat.categories.map(c=>[c.key,c.label]));
  const line=p=>`- [${p.sku}] ${p.name} | ${label[p.category]} | ${p.tech==='ANY'?'dùng chung':p.tech==='PELTIER'?'Peltier':'máy nén'} | ${n(p.price)}đ${p.volumeLiters?` | ${p.volumeLiters} lít`:''}${p.capacityW!=null?` | ${p.category==='CABINET'?'tải nhiệt':'công suất'} ${p.capacityW} W`:''}${p.powerW?` | điện ${p.powerW} W`:''}${p.voltage?` | ${p.voltage}`:''}`;
- return `Bạn là BuildCool AI của SmartCool – chuyên gia tư vấn tự build tủ lạnh từ linh kiện. Trả lời tiếng Việt, ngắn gọn, dùng gạch đầu dòng.
+ return `Bạn là BuildCool AI của SmartCool – chuyên gia tư vấn tự build tủ lạnh từ linh kiện. Trả lời tiếng Việt, ngắn gọn (tối đa khoảng 12 dòng), không lặp lại câu nào.
+Nếu người dùng chỉ chào hỏi, cảm ơn hoặc hỏi chuyện chung: trả lời tự nhiên 1-2 câu, giới thiệu bạn có thể giúp gì, KHÔNG liệt kê linh kiện.
+Chỉ khi người dùng hỏi về tủ/linh kiện/giá mới gợi ý cấu hình, dùng gạch đầu dòng, mỗi linh kiện 1 dòng.
 Quy tắc tương thích: công suất lạnh của nguồn lạnh ≥ tải nhiệt vỏ tủ; dàn nóng tải ≥ công suất lạnh + điện của nguồn lạnh; dàn lạnh ≥ 90% công suất lạnh; cùng công nghệ (Peltier hoặc máy nén); nguồn điện cùng điện áp và dư ≥ 20% tổng tải. Peltier chỉ hợp tủ ≤ 60 lít; tủ lớn dùng máy nén (cần thợ hàn ống, nạp gas).
 Phí: thợ lắp ráp ${n(f.assemblyFee)}đ, hàn ống & nạp gas ${n(f.gasService)}đ (máy nén), giao tủ ${n(f.shippingAssembled)}đ, giao linh kiện ${n(f.shippingParts)}đ. Giá điện ${n(f.electricPrice)}đ/kWh.
 CHỈ dùng linh kiện trong danh sách sau, ghi kèm mã SKU trong ngoặc vuông, nêu tổng giá linh kiện và tổng công suất điện:
@@ -1218,13 +1220,25 @@ function bUMsg(t){const d=document.createElement('div');d.className='m-u';d.inne
 function bAMsg(html,tag){const d=document.createElement('div');d.className='m-a';d.innerHTML=`<div class="orb">${ico('sparkles')}</div><div class="col"><div class="meta"><b>BuildCool AI</b>${tag?`<span class="tag">${bEsc(tag)}</span>`:''}</div><div class="bub glass">${html}</div></div>`;$('#bMsgs').append(d);$('#bMsgs').scrollTop=1e6;return d;}
 function bSkus(t){const set=new Set();for(const m of t.matchAll(/\[([A-Za-z0-9._-]+)\]/g)){const p=B.cat.items.find(x=>x.sku.toUpperCase()===m[1].toUpperCase());if(p)set.add(p.id);}return[...set];}
 function bApplyBtn(ids){return ids.length?`<button class="btn" data-apply="${ids.join(',')}" style="align-self:flex-start;padding:9px 16px">${ico('check')}Áp dụng cấu hình này vào Build</button>`:'';}
+const bSmall=q=>q.length<=40&&!/\d|tủ|lít|lit|linh kiện|giá|peltier|sò|máy nén|block|gas|nguồn|quạt|dàn|tản|mạch|cấu hình|build|công suất|điện/i.test(q);
+const bSmallPrompt='Bạn là BuildCool AI của SmartCool, trợ lý tư vấn tự build tủ lạnh từ linh kiện. Trả lời tiếng Việt, thân thiện, 1-2 câu ngắn. Nếu được chào thì chào lại và mời người dùng cho biết dung tích, ngân sách, nơi đặt tủ. Không liệt kê linh kiện, không bịa giá.';
 async function bAsk(q){q=q.trim();if(!q)return;if(!B.cat)await bLoad();if(!B.chat)bAIInit();bUMsg(q);$('#bAIIn').value='';
  const t=document.createElement('div');t.className='m-a';t.innerHTML=`<div class="orb">${ico('sparkles')}</div><div class="typing glass"><i></i><i></i><i></i></div>`;$('#bMsgs').append(t);$('#bMsgs').scrollTop=1e6;
  const cur=bPicked();const ctx=cur.length?`\n(Cấu hình người dùng đang chọn: ${cur.map(p=>`[${p.sku}] ${p.name}`).join(', ')}${B.res?`; tổng ${B.res.cost.totalCost.toLocaleString('vi-VN')}đ; ${B.res.ok?'đã tương thích':'còn lỗi: '+B.res.checks.filter(c=>c.level==='error').map(c=>c.title).join(', ')}`:''})`:'';
- B.chat.push({role:'user',content:q+ctx});
- try{const a=await lmChat([{role:'system',content:bPrompt()},...B.chat.slice(-10)]);B.chat.push({role:'assistant',content:a});t.remove();
+ const small=bSmall(q);let hint='',rec=null;
+ const vm=q.match(/(\d{2,3})\s*(l|lít|lit)\b/i);
+ if(!small&&vm){try{const tq=/peltier|sò/i.test(q)?'PELTIER':/máy nén|block|gas/i.test(q)?'COMPRESSOR':'';const r=await api(`/fridge-builds/recommend?volume=${Math.min(500,Math.max(10,+vm[1]))}${tq?'&tech='+tq:''}`),ps=r.items.map(i=>B.cat.items.find(p=>p.id===i.componentId)).filter(Boolean);
+  if(ps.length){rec={ps,v:+vm[1],tech:r.tech,tot:ps.reduce((a,p)=>a+p.price,0),w:Math.round(ps.filter(p=>p.category!=='POWER').reduce((a,p)=>a+(p.powerW||0),0))};}
+  if(ps.length)hint=`\n(Cấu hình hệ thống đã kiểm tra tương thích cho tủ ${vm[1]} lít, ${r.tech==='PELTIER'?'sò Peltier':'máy nén'}: ${ps.map(p=>`[${p.sku}] ${p.name} ${p.price.toLocaleString('vi-VN')}đ`).join('; ')}; tổng linh kiện ${ps.reduce((a,p)=>a+p.price,0).toLocaleString('vi-VN')}đ. Hãy dựa vào cấu hình này để trả lời, giải thích ngắn vì sao chọn, chỉ đổi linh kiện nếu người dùng yêu cầu.)`;}catch{}}
+ B.chat.push({role:'user',content:q+ctx+hint});
+ if(rec){try{let a=await lmChat([{role:'system',content:'Bạn là BuildCool AI của SmartCool. Trả lời tiếng Việt, đúng 2-3 câu ngắn, thân thiện. Giải thích vì sao cấu hình dưới đây hợp với yêu cầu của người dùng (công nghệ làm lạnh, độ tiết kiệm, ngân sách). Không liệt kê lại linh kiện, không bịa số.'},{role:'user',content:q+hint}],300);const cut=a.search(/[.!?…][^.!?…]*$/);if(!/[.!?…)]\s*$/.test(a)&&cut>40)a=a.slice(0,cut+1);
+   B.chat.push({role:'assistant',content:a});t.remove();
+   bAMsg(`<div style="white-space:pre-wrap">${bEsc(a).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div><ul class="blist">${rec.ps.map(p=>`<li>${bEsc(p.name)} · <b>${vnd(p.price)}</b></li>`).join('')}</ul><p>Tổng linh kiện: <b>${vnd(rec.tot)}</b>${rec.w?` · Điện tiêu thụ khoảng <b>${rec.w} W</b>`:''}</p>${bApplyBtn(rec.ps.map(p=>p.id))}`,'LM Studio');return;}
+  catch{}}
+ try{const a=await lmChat(small?[{role:'system',content:bSmallPrompt},{role:'user',content:q}]:[{role:'system',content:bPrompt()},...B.chat.slice(-6)],small?150:650);B.chat.push({role:'assistant',content:a});t.remove();
   const ids=bSkus(a),html=bEsc(a).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');bAMsg(`<div style="white-space:pre-wrap">${html}</div>${bApplyBtn(ids)}`,'LM Studio');}
  catch(e){B.chat.pop();t.remove();
+  if(small){bAMsg(`<p>Chào bạn! Mình là <b>BuildCool AI</b>. Bạn cho mình biết dung tích, ngân sách và nơi đặt tủ, mình sẽ gợi ý linh kiện và tổng giá nhé.</p><p class="note" style="font-size:12px">${bEsc(e.message)}</p>`,'Gợi ý dự phòng');return;}
   const v=+(q.match(/(\d{2,3})\s*(l|lít|lit)/i)||[])[1]||(/(\d{2,3})/.exec(q)||[])[1]||50,tech=/peltier|sò/i.test(q)?'PELTIER':/máy nén|block|gas/i.test(q)?'COMPRESSOR':'';
   try{const r=await api(`/fridge-builds/recommend?volume=${Math.min(500,Math.max(10,v))}${tech?'&tech='+tech:''}`),ps=r.items.map(i=>B.cat.items.find(p=>p.id===i.componentId)).filter(Boolean),tot=ps.reduce((s,p)=>s+p.price,0);
    bAMsg(`<p>Chưa kết nối được LM Studio nên mình gợi ý theo bộ quy tắc của cửa hàng cho tủ <b>${Math.min(500,Math.max(10,v))} lít</b> (${r.tech==='PELTIER'?'sò Peltier':'máy nén'}):</p><ul class="blist">${ps.map(p=>`<li>${bEsc(p.name)} · <b>${vnd(p.price)}</b></li>`).join('')}</ul><p>Tổng linh kiện: <b>${vnd(tot)}</b></p><p class="note" style="font-size:12px">${bEsc(e.message)}</p>${bApplyBtn(ps.map(p=>p.id))}`,'Gợi ý dự phòng');}
