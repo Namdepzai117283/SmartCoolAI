@@ -814,9 +814,10 @@ p{margin:0}
     <div class="bsaved" id="bSavedList"></div>
   </div>
   <details class="glass card" id="bLmBox"><summary style="cursor:pointer;font-weight:700">Cài đặt AI (LM Studio)</summary>
+    <p class="note" id="bLmShared" style="font-size:13px;margin:10px 0 4px"></p>
     <p class="note" style="font-size:13px;margin:10px 0">Mở LM Studio trên máy tính, tải model có hỗ trợ ảnh (vd <b>qwen3-vl-8b</b>) → tab Developer → Start Server, bật <b>Enable CORS</b>. Trình duyệt có thể hỏi quyền truy cập thiết bị trong mạng cục bộ: bấm Cho phép.</p>
     <div class="blm"><div class="field"><label for="bLmUrl">Địa chỉ LM Studio</label><div class="inp"><input id="bLmUrl" placeholder="http://localhost:1234"></div></div>
-    <div class="field"><label for="bLmModel">Model</label><div class="inp"><input id="bLmModel" placeholder="qwen/qwen3-vl-8b"></div></div>
+    <div class="field"><label for="bLmModel">Model</label><div class="inp"><input id="bLmModel" placeholder="qwen/qwen3-vl-2b"></div></div>
     <button class="btn" id="bLmTest">Lưu &amp; kiểm tra</button></div><p class="note" id="bLmMsg" style="margin-top:8px"></p>
   </details>
   <dialog class="bdlg" id="bDlg"><form class="glass card" method="dialog" id="bForm"></form></dialog>
@@ -1178,15 +1179,25 @@ function bTicker(){const pick=['COOLING','POWER','CONTROLLER','CABINET'].map(c=>
  $('#bTicker').innerHTML=pick.map(p=>`<div title="${bEsc(p.name)}"><small>${bEsc(p.name)}</small><b>${vnd(p.price)}</b></div>`).join('');}
 // ---- LM Studio (gọi thẳng từ trình duyệt) ----
 const LM_KEY='smartcool_lmstudio';
-const lmCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(LM_KEY)||'{}');}catch{}return{url:(c.url||'http://localhost:1234').replace(/\/+$/,''),model:c.model||'qwen/qwen3-vl-8b'};};
+// Link chung: máy LM Studio tự gửi link lên máy chủ (/api/ai-config), mọi thiết bị đọc về -> không ai phải tự điền.
+// Link tự dán trong "Cài đặt AI" chỉ được dùng khi mới hơn link chung.
+let LM_SRV=null,lmSrvP=null;
+function lmSrv(force){if(force||!lmSrvP)lmSrvP=api('/ai-config').then(d=>(LM_SRV=d||null)).catch(()=>LM_SRV);return lmSrvP;}
+const lmLocal=()=>{try{return JSON.parse(localStorage.getItem(LM_KEY)||'{}')||{};}catch{return{};}};
+const lmCfg=()=>{const c=lmLocal(),sv=LM_SRV&&LM_SRV.url?LM_SRV:null,mine=c.url&&(!sv||(c.savedAt||0)>Date.parse(sv.updatedAt||0));
+ const src=mine?c:sv||c;return{url:(src.url||'http://localhost:1234').replace(/\/+$/,''),model:src.model||(sv&&sv.model)||'qwen/qwen3-vl-2b',shared:!mine&&!!sv};};
 const lmClean=s=>{const seen=new Set(),out=[];for(const l of String(s||'').replace(/<think>[\s\S]*?<\/think>/g,'').split('\n')){const k=l.replace(/^[\s*•-]+/,'').trim().toLowerCase();if(k.length>12){if(seen.has(k))continue;seen.add(k);}if(!k&&out.length&&!out[out.length-1].trim())continue;out.push(l);}return out.join('\n').trim();};
-async function lmChat(messages,max=900){const c=lmCfg(),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),120000);
+async function lmChat(messages,max=900,retry=true){await Promise.race([lmSrv(),new Promise(r=>setTimeout(r,8000))]);const c=lmCfg(),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),120000);
  try{const r=await fetch(c.url+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:c.model,messages,temperature:.5,top_p:.9,max_tokens:max,repeat_penalty:1.18,frequency_penalty:.6,presence_penalty:.3,stream:false}),signal:ctl.signal});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&(j.error.message||j.error))||'LM Studio trả lỗi '+r.status);return lmClean(j.choices&&j.choices[0]&&j.choices[0].message.content);}
- catch(e){if(ctl.signal.aborted)throw new Error('LM Studio phản hồi quá lâu. Model có thể đang tải, thử lại sau ít giây.');if(e instanceof TypeError)throw new Error(`Không kết nối được LM Studio tại ${c.url}. Kiểm tra đã Start Server và bật Enable CORS.`);throw e;}
+ catch(e){if(ctl.signal.aborted)throw new Error('LM Studio phản hồi quá lâu. Model có thể đang tải, thử lại sau ít giây.');if(e instanceof TypeError){if(retry){await lmSrv(true);if(lmCfg().url!==c.url)return lmChat(messages,max,false);}throw new Error(`Không kết nối được LM Studio tại ${c.url}. Máy LM Studio cần đang mở và chạy file tunnel.`);}throw e;}
  finally{clearTimeout(t);}}
-(()=>{const c=lmCfg();$('#bLmUrl').value=c.url;$('#bLmModel').value=c.model;})();
-$('#bLmTest').onclick=async()=>{try{localStorage.setItem(LM_KEY,JSON.stringify({url:$('#bLmUrl').value.trim()||'http://localhost:1234',model:$('#bLmModel').value.trim()||'qwen/qwen3-vl-8b'}));}catch{}
+function lmFill(){const c=lmCfg();$('#bLmUrl').value=c.url;$('#bLmModel').value=c.model;
+ $('#bLmShared').innerHTML=LM_SRV&&LM_SRV.url?`Link chung (máy LM Studio tự cập nhật${LM_SRV.updatedAt?' lúc '+new Date(LM_SRV.updatedAt).toLocaleString('vi-VN'):''}): <b>${bEsc(LM_SRV.url)}</b>${c.shared?' · <span style="color:#34D399">đang dùng</span>':' · <a href="#" id="bLmUseShared">Dùng link chung</a>'}`:'Chưa có link chung. Hãy chạy file tunnel trên máy LM Studio, hoặc dán link bên dưới.';}
+lmFill();lmSrv().then(lmFill);
+$('#bLmShared').onclick=e=>{if(e.target.id!=='bLmUseShared')return;e.preventDefault();try{localStorage.removeItem(LM_KEY);}catch{}lmFill();$('#bLmMsg').textContent='Đã chuyển về link chung.';};
+$('#bLmTest').onclick=async()=>{const u=$('#bLmUrl').value.trim().replace(/\/+$/,''),md=$('#bLmModel').value.trim();
+ if(!(LM_SRV&&LM_SRV.url===u&&(!md||md===LM_SRV.model))){try{localStorage.setItem(LM_KEY,JSON.stringify({url:u||'http://localhost:1234',model:md||'qwen/qwen3-vl-2b',savedAt:Date.now()}));}catch{}}lmFill();
  const c=lmCfg(),m=$('#bLmMsg');m.textContent='Đang kiểm tra…';
  try{const r=await fetch(c.url+'/v1/models',{signal:AbortSignal.timeout(20000)});const ids=((await r.json()).data||[]).map(x=>x.id);
   m.innerHTML=ids.length?`Kết nối được. Model đang có: <b>${ids.map(bEsc).join(', ')}</b>${ids.includes(c.model)?'':'<br>⚠ Chưa thấy model "'+bEsc(c.model)+'", hãy chọn đúng tên.'}`:'Kết nối được nhưng chưa tải model nào.';}

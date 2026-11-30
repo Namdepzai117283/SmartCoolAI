@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'fridgeBuild.gasService': { value: 450000, description: 'Tự build tủ lạnh: phí hàn ống & nạp gas cho tủ dùng máy nén (đ)' },
   'fridgeBuild.shippingAssembled': { value: 200000, description: 'Tự build tủ lạnh: phí giao tủ đã lắp (đ)' },
   'fridgeBuild.shippingParts': { value: 35000, description: 'Tự build tủ lạnh: phí giao linh kiện tự lắp (đ)' },
+  'ai.lmStudioUrl': { value: '', description: 'Link LM Studio dùng chung cho mọi người (máy LM Studio tự gửi lên mỗi lần mở tunnel; có thể dán tay)' },
+  'ai.lmStudioModel': { value: 'qwen/qwen3-vl-2b', description: 'Model LM Studio dùng chung' },
   'fridgeBuild.electricPrice': { value: 3000, description: 'Giá điện để ước tính tiền điện (đ/kWh)' },
 };
 
@@ -38,11 +40,12 @@ export async function getSetting<T>(key: string): Promise<T> {
 export const settingService = {
   async list() {
     const values = await getSettings();
-    return Object.entries(values).map(([key, value]) => ({ key, value, description: DEFAULT_SETTINGS[key]?.description ?? null }));
+    return Object.entries(values).filter(([key]) => !key.startsWith('secret.')).map(([key, value]) => ({ key, value, description: DEFAULT_SETTINGS[key]?.description ?? null }));
   },
 
   async update(actor: Actor, body: unknown) {
     const data = parseInput(settingsSchema, body);
+    for (const key of Object.keys(data)) if (key.startsWith('secret.')) delete data[key];
     const before = await getSettings();
     await prisma.$transaction(
       Object.entries(data).map(([key, value]) =>

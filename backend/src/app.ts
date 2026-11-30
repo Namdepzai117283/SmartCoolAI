@@ -10,6 +10,7 @@ import { comparisonRoutes, estimateRoutes } from './routes/estimate.routes';
 import adminRoutes from './routes/admin.routes';
 import { meRoutes } from './routes/customer.routes';
 import { fridgeBuildRoutes, fridgeComponentRoutes } from './routes/fridge.routes';
+import aiConfigRoutes from './routes/aiConfig.routes';
 import path from 'node:path';
 const app = express();
 app.disable('x-powered-by');
@@ -42,6 +43,7 @@ app.use('/api/estimates', estimateRoutes);
 app.use('/api/comparisons', comparisonRoutes);
 app.use('/api/admin', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, adminRoutes);
 app.use('/api/me', meRoutes);
+app.use('/api/ai-config', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, aiConfigRoutes);
 app.use('/api/fridge-components', fridgeComponentRoutes);
 app.use('/api/fridge-builds', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, fridgeBuildRoutes);
 
