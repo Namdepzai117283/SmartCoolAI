@@ -160,6 +160,8 @@ model User {
   fridgeBuilds         FridgeBuild[] @relation("FridgeBuildCustomer")
   assignedFridgeBuilds FridgeBuild[] @relation("FridgeBuildTechnician")
 
+  shopOrders ShopOrder[]
+
   @@index([status])
   @@index([role])
   @@map("users")
@@ -896,4 +898,51 @@ model FridgeBuild {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@map("fridge_builds")
+}
+
+// ==========================================
+// CUA HANG: khach mua san pham (may lanh, tu lanh...) va linh kien tu lanh
+// ==========================================
+
+enum ShopOrderStatus {
+  NEW        // cho xac nhan
+  CONFIRMED
+  SHIPPING
+  DONE
+  CANCELLED
+}
+
+enum ShopPaymentMethod {
+  COD            // tra tien khi nhan hang
+  BANK_TRANSFER  // chuyen khoan
+}
+
+model ShopOrder {
+  id     String          @id @default(uuid()) @db.Uuid
+  code   String          @unique @db.VarChar(20)
+  userId String          @map("user_id") @db.Uuid
+  status ShopOrderStatus @default(NEW)
+
+  items     Json // anh chup luc dat: [{ kind: PRODUCT|COMPONENT, refId, name, sub, imageUrl, price, quantity }]
+  itemCount Int  @default(0) @map("item_count")
+
+  subtotal    Decimal @default(0) @db.Decimal(15, 0)
+  shippingFee Decimal @default(0) @map("shipping_fee") @db.Decimal(15, 0)
+  total       Decimal @default(0) @db.Decimal(15, 0)
+
+  paymentMethod ShopPaymentMethod @default(COD) @map("payment_method")
+  contactName   String            @map("contact_name") @db.VarChar(150)
+  phone         String            @db.VarChar(30)
+  address       String
+  note          String?           @db.Text
+  adminNote     String?           @map("admin_note") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("shop_orders")
 }

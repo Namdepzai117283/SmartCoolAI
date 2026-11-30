@@ -11,6 +11,7 @@ import adminRoutes from './routes/admin.routes';
 import { meRoutes } from './routes/customer.routes';
 import { fridgeBuildRoutes, fridgeComponentRoutes } from './routes/fridge.routes';
 import aiConfigRoutes from './routes/aiConfig.routes';
+import shopRoutes from './routes/shop.routes';
 import path from 'node:path';
 const app = express();
 app.disable('x-powered-by');
@@ -45,6 +46,7 @@ app.use('/api/admin', (_req, res, next) => { res.setHeader('Cache-Control', 'no-
 app.use('/api/me', meRoutes);
 app.use('/api/ai-config', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, aiConfigRoutes);
 app.use('/api/fridge-components', fridgeComponentRoutes);
+app.use('/api/shop', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, shopRoutes);
 app.use('/api/fridge-builds', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, fridgeBuildRoutes);
 
 // Giao diện Admin (file tĩnh): http://localhost:5000/admin

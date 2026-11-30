@@ -11,6 +11,7 @@ import { settingService } from '../services/setting.service';
 import { auditService } from '../services/audit.service';
 import { demoDataService } from '../services/demoData.service';
 import { fridgeBuildService } from '../services/fridgeBuild.service';
+import { shopService } from '../services/shop.service';
 
 // Controller mỏng: đọc request → gọi Service → trả JSON
 export const adminController = {
@@ -60,6 +61,11 @@ export const adminController = {
   listFridgeBuilds: handle((req) => fridgeBuildService.adminList(req.query)),
   getFridgeBuild: handle((req) => fridgeBuildService.adminGet(req.params.id)),
   updateFridgeBuild: handle((req) => fridgeBuildService.adminUpdate(actorOf(req), req.params.id, req.body)),
+
+  // Đơn mua hàng (Cửa hàng)
+  listShopOrders: handle((req) => shopService.adminList(req.query)),
+  getShopOrder: handle((req) => shopService.adminGet(req.params.id)),
+  updateShopOrder: handle((req) => shopService.adminUpdate(actorOf(req), req.params.id, req.body)),
 
   // Bảo trì định kỳ
   listRules: handle(() => maintenanceService.listRules()),

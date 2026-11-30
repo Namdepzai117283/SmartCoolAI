@@ -61,6 +61,11 @@ router.get('/fridge-builds', p('tickets:read'), c.listFridgeBuilds);
 router.get('/fridge-builds/:id', p('tickets:read'), c.getFridgeBuild);
 router.patch('/fridge-builds/:id', p('tickets:write'), c.updateFridgeBuild);
 
+// 5c. Đơn mua hàng từ Cửa hàng (sản phẩm + linh kiện)
+router.get('/shop-orders', p('tickets:read'), c.listShopOrders);
+router.get('/shop-orders/:id', p('tickets:read'), c.getShopOrder);
+router.patch('/shop-orders/:id', p('tickets:write'), c.updateShopOrder);
+
 // 6. Bảo trì định kỳ
 router.get('/maintenance/rules', p('tickets:read'), c.listRules);
 router.put('/maintenance/rules', p('settings:write', 'tickets:write'), c.upsertRule);

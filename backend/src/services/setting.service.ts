@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'ai.lmStudioUrl': { value: '', description: 'Link LM Studio dùng chung cho mọi người (máy LM Studio tự gửi lên mỗi lần mở tunnel; có thể dán tay)' },
   'ai.lmStudioModel': { value: 'qwen/qwen3-vl-2b', description: 'Model LM Studio dùng chung' },
   'fridgeBuild.electricPrice': { value: 3000, description: 'Giá điện để ước tính tiền điện (đ/kWh)' },
+  'shop.shippingFee': { value: 30000, description: 'Cửa hàng: phí giao hàng mỗi đơn (đ)' },
+  'shop.freeShipFrom': { value: 2000000, description: 'Cửa hàng: miễn phí giao khi đơn từ số tiền này (đ)' },
 };
 
 export async function getSettings(): Promise<Record<string, unknown>> {

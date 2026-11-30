@@ -145,6 +145,7 @@ const PAGES = [
   { id: 'devices', label: 'Thiết bị IoT', icon: 'thermo', perm: 'devices:read', sub: 'Tra cứu Serial/MAC, trạng thái, thông số vận hành' },
   { id: 'tickets', label: 'Phiếu dịch vụ', icon: 'ticket', perm: 'tickets:read', sub: 'Tiếp nhận, điều phối, lịch sử sửa chữa' },
   { id: 'fridgeBuilds', label: 'Đơn build tủ lạnh', icon: 'fridge', perm: 'tickets:read', sub: 'Tủ lạnh cá nhân hóa (thợ lắp & giao) và đơn linh kiện tự lắp' },
+  { id: 'shopOrders', label: 'Đơn mua hàng', icon: 'cart', perm: 'tickets:read', sub: 'Đơn khách đặt ở trang Cửa hàng: sản phẩm và linh kiện' },
   { id: 'maintenance', label: 'Bảo trì định kỳ', icon: 'cal', perm: 'tickets:read', sub: 'Chu kỳ bảo dưỡng và nhắc khách hàng' },
   { group: 'Danh mục' },
   { id: 'products', label: 'Sản phẩm & giá', icon: 'box', perm: 'dashboard:read', sub: 'Thông tin sản phẩm, giá bán, phí lắp đặt – web chính lấy dữ liệu từ đây' },
@@ -632,6 +633,78 @@ async function showBuild(id, reload) {
     const f = new FormData(e.target);
     const body = { status: f.get('status'), technicianId: f.get('technicianId') || null, adminNote: f.get('adminNote') || null, deliveryAt: f.get('deliveryAt') ? new Date(f.get('deliveryAt')).toISOString() : null };
     if (await run(() => api(`/admin/fridge-builds/${id}`, { method: 'PATCH', body }), 'Đã cập nhật đơn')) { showBuild(id, reload); reload(); }
+  };
+}
+
+// ===== 3c. ĐƠN MUA HÀNG (CỬA HÀNG) =====
+L.shopStatus = { NEW: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', SHIPPING: 'Đang giao', DONE: 'Đã giao', CANCELLED: 'Đã hủy' };
+L.payMethod = { COD: 'Trả tiền khi nhận hàng', BANK_TRANSFER: 'Chuyển khoản' };
+Object.assign(tone, { SHIPPING: 'info' });
+const shopFilter = { q: '', status: '', page: 1 };
+
+VIEWS.shopOrders = async () => {
+  $('#view').innerHTML = `<div class="kpis" id="soKpi"></div><div class="glass card" style="margin-top:14px">
+    <div class="card-head"><div class="toolbar">
+      <input type="search" id="soq" placeholder="Mã đơn / tên / SĐT / email…" value="${esc(shopFilter.q)}">
+      <select id="sos">${opts(L.shopStatus, shopFilter.status, 'Mọi trạng thái')}</select>
+    </div></div><div id="soTable"></div></div>`;
+  const load = async () => {
+    const res = await api('/admin/shop-orders' + qs({ ...shopFilter, limit: 15 }));
+    const s = res.summary || {}; const n = (k) => s[k]?.count || 0;
+    const revenue = ['NEW', 'CONFIRMED', 'SHIPPING', 'DONE'].reduce((t, k) => t + (s[k]?.revenue || 0), 0);
+    const kpi = (label, value, sub, ic, color) => `<div class="glass kpi" style="--c:${color}"><span class="label">${icon(ic)}${label}</span><span class="value">${value}</span><span class="sub">${sub}</span></div>`;
+    $('#soKpi').innerHTML = kpi('Chờ xác nhận', n('NEW'), 'đơn mới cần gọi khách', 'bell', C.warn)
+      + kpi('Đang giao', n('CONFIRMED') + n('SHIPPING'), `${n('CONFIRMED')} đã xác nhận · ${n('SHIPPING')} đang giao`, 'cart', C.violet)
+      + kpi('Đã giao', n('DONE'), `${n('CANCELLED')} đơn đã hủy`, 'check', C.ok)
+      + kpi('Doanh thu cửa hàng', money(revenue), 'không tính đơn hủy', 'wallet', C.ice);
+    const cols = [
+      { label: 'Mã', render: (r) => `<b class="mono">${esc(r.code)}</b><div class="small dim">${dt(r.createdAt)}</div>` },
+      { label: 'Hàng', render: (r) => `${esc(r.items[0]?.name || '')}<div class="small muted">${r.items.length > 1 ? `và ${r.items.length - 1} món khác · ` : ''}${r.itemCount} cái</div>` },
+      { label: 'Khách hàng', render: (r) => `${esc(r.contactName)}<div class="small dim">${esc(r.phone)}</div>` },
+      { label: 'Thanh toán', render: (r) => `<span class="small">${esc(L.payMethod[r.paymentMethod])}</span>` },
+      { label: 'Trạng thái', render: (r) => badge(r.status, L.shopStatus) },
+      { label: 'Tổng tiền', num: true, render: (r) => money(r.total) },
+    ];
+    const box = $('#soTable');
+    box.innerHTML = tableHTML(cols, res.items, { onRow: true, empty: 'Chưa có đơn mua hàng nào' }) + pagerHTML(res.pagination);
+    bindRows(box, res.items, (r) => showShopOrder(r.id, load));
+    box.querySelectorAll('[data-pg]').forEach((b) => (b.onclick = () => { shopFilter.page = Number(b.dataset.pg); load(); }));
+  };
+  let t;
+  $('#soq').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { shopFilter.q = e.target.value.trim(); shopFilter.page = 1; load(); }, 300); };
+  $('#sos').onchange = (e) => { shopFilter.status = e.target.value; shopFilter.page = 1; load(); };
+  await load();
+};
+
+async function showShopOrder(id, reload) {
+  const o = await run(() => api(`/admin/shop-orders/${id}`));
+  if (!o) return;
+  openDrawer(`
+    <h3>${esc(o.code)}</h3>
+    <div class="pill-row">${badge(o.status, L.shopStatus)} <span class="badge b-vio">${esc(L.payMethod[o.paymentMethod])}</span></div>
+    <section><h4>Giao cho</h4><dl class="kv">
+      <dt>Người nhận</dt><dd>${esc(o.contactName)} · ${esc(o.phone)}</dd>
+      <dt>Địa chỉ</dt><dd>${esc(o.address)}</dd>
+      <dt>Tài khoản</dt><dd>${esc(o.user.email)}</dd>
+      <dt>Ghi chú khách</dt><dd>${esc(o.note || '—')}</dd>
+      <dt>Đặt lúc</dt><dd>${dt(o.createdAt)}</dd></dl></section>
+    <section><h4>Hàng đã đặt (${o.itemCount})</h4>${tableHTML([
+      { label: 'Tên', render: (r) => `${esc(r.name)}<div class="small dim">${r.kind === 'COMPONENT' ? 'Linh kiện' : 'Sản phẩm'} · ${esc(r.sub || '')}</div>` },
+      { label: 'SL', num: true, render: (r) => r.quantity },
+      { label: 'Đơn giá', num: true, render: (r) => money(r.price) },
+      { label: 'Thành tiền', num: true, render: (r) => money(r.price * r.quantity) },
+    ], o.items)}
+      <dl class="kv" style="margin-top:10px"><dt>Tiền hàng</dt><dd>${money(o.subtotal)}</dd><dt>Giao hàng</dt><dd>${o.shippingFee ? money(o.shippingFee) : 'Miễn phí'}</dd><dt>Tổng</dt><dd><b>${money(o.total)}</b></dd></dl></section>
+    ${can('tickets:write') ? `<section><h4>Xử lý đơn</h4><form id="soForm" class="form-grid">
+      <label>Trạng thái<select name="status">${opts(L.shopStatus, o.status)}</select></label>
+      <label class="full">Ghi chú nội bộ<textarea name="adminNote">${esc(o.adminNote || '')}</textarea></label>
+      <div class="full small muted">Hủy đơn sẽ tự cộng lại tồn kho linh kiện.</div>
+      <div class="full row"><button class="btn primary">${icon('check')}Lưu</button></div></form></section>` : ''}`);
+  if ($('#soForm')) $('#soForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const body = { status: f.get('status'), adminNote: f.get('adminNote') || null };
+    if (await run(() => api(`/admin/shop-orders/${id}`, { method: 'PATCH', body }), 'Đã cập nhật đơn')) { showShopOrder(id, reload); reload(); }
   };
 }
 
