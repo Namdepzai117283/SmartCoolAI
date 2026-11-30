@@ -89,10 +89,11 @@ export const shopService = {
         kind: 'PRODUCT', id: p.id, name: p.name, model: p.model, brand: p.brand.name, group: p.deviceType, groupLabel: DEVICE_LABEL[p.deviceType],
         price: Number(p.price), imageUrl: p.imageUrl, capacity: p.capacity, inverter: p.inverter, energyRating: p.energyRating,
         warrantyMonths: p.warrantyMonths, description: p.description, features: p.features, installationCost: p.installationCost == null ? null : Number(p.installationCost),
+        coolingCapacity: p.coolingCapacity, powerConsumption: p.powerConsumption, origin: p.origin, suitableRoomArea: p.suitableRoomArea, advantages: p.advantages, disadvantages: p.disadvantages,
       })),
       components: parts.map((c) => ({
         kind: 'COMPONENT', id: c.id, sku: c.sku, name: c.name, brand: c.brand, group: c.category, groupLabel: PART_LABEL[c.category],
-        price: Number(c.price), imageUrl: c.imageUrl, powerW: c.powerW, voltage: c.voltage, specs: c.specs, description: c.description, stock: c.stock,
+        price: Number(c.price), imageUrl: c.imageUrl, powerW: c.powerW, voltage: c.voltage, specs: c.specs, description: c.description, stock: c.stock, capacityW: c.capacityW, volumeLiters: c.volumeLiters, minTempC: c.minTempC, installNote: c.installNote,
       })),
     };
   },

@@ -441,22 +441,58 @@ p{margin:0}
 .sship{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(52,211,153,.14),rgba(34,211,238,.06));border:1px solid rgba(52,211,153,.3);font-size:14px;color:#BFF5DF}
 .sship svg{color:#34D399;flex:none}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-.scard{display:flex;flex-direction:column;overflow:hidden;padding:0;transition:transform .25s,border-color .25s}
-.scard:hover{transform:translateY(-3px);border-color:rgba(103,232,249,.4)}
-.scard .pic{aspect-ratio:4/3;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.95),#E6EEF9);position:relative}
-.scard .pic img{width:100%;height:100%;object-fit:contain;padding:14px}
-.scard .pic.ph0{background:radial-gradient(circle at 50% 35%,rgba(34,211,238,.22),rgba(99,102,241,.08) 60%,transparent)}
-.scard .pic.ph0 svg{width:54px;height:54px;color:#9FD8F0}
-.scard .pic .tg{position:absolute;left:10px;top:10px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(11,21,48,.85);color:#CFE8FF;border:1px solid rgba(255,255,255,.15)}
-.scard .bd{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
-.scard .bd b{font-size:15px;line-height:1.35}
-.scard .bd small{color:var(--muted);font-size:12px}
-.scard .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-.scard .tags span{font-size:11px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:#B8C8E4}
-.scard .ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px}
-.scard .pr{font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.scard .add{padding:10px 14px;border-radius:12px;font-size:13px}
-.scard .out{font-size:12px;color:#FCA5A5;font-weight:600}
+.scard{position:relative;display:block;height:320px;padding:0;overflow:hidden;border-radius:20px;background:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.12);transition:transform .25s,box-shadow .25s}
+.scard:hover,.scard:focus-visible{transform:translateY(-3px);box-shadow:0 16px 38px rgba(0,0,0,.4),0 0 0 1px rgba(103,232,249,.5);outline:none}
+.scard .pic{position:absolute;inset:0 0 70px 0;display:grid;place-items:center;background:#fff}
+.scard .pic img{position:absolute;inset:16px;width:calc(100% - 32px);height:calc(100% - 32px);object-fit:contain}
+.scard .pic.ph0{background:radial-gradient(circle at 50% 40%,#EAF6FF,#D6E6FA)}
+.scard .pic.ph0 svg{width:58px;height:58px;color:#2563EB}
+.scard .tg{position:absolute;left:10px;top:10px;z-index:1;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(6,12,32,.85);color:#CFE8FF}
+.scard .tg.cmp{left:auto;right:10px;background:linear-gradient(90deg,#22D3EE,#8B5CF6);color:#fff}
+.scard .nm{position:absolute;left:0;right:0;bottom:0;height:70px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 14px;background:rgba(6,12,32,.94);border-top:1px solid var(--line)}
+.scard .nm b{font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .pr{font-size:16px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scard .info{position:absolute;inset:auto 0 0 0;display:flex;flex-direction:column;gap:6px;padding:16px 14px 14px;background:linear-gradient(180deg,rgba(10,20,48,.95),rgba(6,12,32,.99));backdrop-filter:blur(8px);border-top:1px solid rgba(103,232,249,.35);transform:translateY(101%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.scard:hover .info,.scard:focus-within .info{transform:none}
+.scard .info b{font-size:14.5px;line-height:1.35}
+.scard .info small{color:var(--muted);font-size:12px}
+.scard .info p{font-size:12.5px;color:#B8C8E4;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scard .info .pr{font-size:19px}
+.scard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.scard .tags span{font-size:11px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.08);color:#CFE3FF}
+.scard .acts{display:flex;gap:8px;margin-top:2px}
+.scard .acts .btn,.scard .acts .ghost{flex:1;padding:9px 10px;border-radius:11px;font-size:13px;gap:6px}
+.scard .acts svg{width:15px;height:15px}
+.scard .more{color:var(--ice2)!important}
+.scard .out{font-size:12px;color:#FCA5A5;font-weight:700}
+@media (hover:none){.scard .info{display:none}}
+.sdlg{width:min(760px,calc(100vw - 24px))}
+.sdlg .card{gap:16px}
+.sdet{display:grid;grid-template-columns:260px 1fr;gap:20px}
+.sdet .shero{border-radius:16px;background:#fff;display:grid;place-items:center;aspect-ratio:1;overflow:hidden}
+.sdet .shero img{width:100%;height:100%;object-fit:contain;padding:16px}
+.sdet .shero.ph0{background:radial-gradient(circle at 50% 40%,#EAF6FF,#D6E6FA)}.sdet .shero.ph0 svg{width:72px;height:72px;color:#2563EB}
+.sdet h2{font-size:22px;line-height:1.3}
+.sdet .pr{font-size:28px;font-weight:800;margin:6px 0 10px}
+.skv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
+.skv dt{color:#93A8CB}.skv dd{margin:0;color:#E6EEF9}
+.slist{margin:0;padding-left:18px;font-size:14px;color:#C7D6EE;display:flex;flex-direction:column;gap:3px}
+.sdlg .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.sx{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#CFE3FF;z-index:2}
+.sx:hover{background:rgba(255,255,255,.16)}
+.scmp{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:18px;background:rgba(10,20,48,.96);border:1px solid rgba(103,232,249,.45);box-shadow:0 18px 40px rgba(0,0,0,.5);max-width:calc(100vw - 24px)}
+.scmp .th{width:40px;height:40px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.scmp .th img{width:100%;height:100%;object-fit:contain;padding:3px}.scmp .th svg{width:20px;height:20px;color:#2563EB}
+.scmp .btn,.scmp .ghost{padding:9px 14px;font-size:13px;border-radius:12px}
+.scmp small{color:#B8C8E4;font-size:13px;white-space:nowrap}
+.stbl{width:100%;border-collapse:collapse;font-size:14px}
+.stbl th,.stbl td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top}
+.stbl th{color:#93A8CB;font-weight:600;width:130px}
+.stbl .best{color:#34D399;font-weight:700}
+.stbl .im{width:110px;height:90px;background:#fff;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.stbl .im img{width:100%;height:100%;object-fit:contain;padding:6px}.stbl .im svg{width:36px;height:36px;color:#2563EB}
+.stwrap{overflow-x:auto}
+@media (max-width:640px){.sdet{grid-template-columns:1fr}.sdet .shero{max-height:240px;aspect-ratio:auto;height:220px}.scmp small{display:none}}
 .sempty{padding:40px 20px;text-align:center;color:var(--muted)}
 .scart{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:start}
 .sline{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -485,7 +521,7 @@ p{margin:0}
 .sord li{display:flex;justify-content:space-between;gap:12px}
 .sord .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
 @media (max-width:900px){.scart{grid-template-columns:1fr}.ssum{position:static}.sbar .inp.sm{flex:1 1 100%}}
-@media (max-width:560px){.sgrid{grid-template-columns:1fr 1fr;gap:10px}.scard .bd{padding:10px 12px 12px}.scard .bd b{font-size:13px}.scard .pr{font-size:15px}.scard .ft{flex-direction:column;align-items:stretch}.scard .tags{display:none}}
+@media (max-width:560px){.sgrid{grid-template-columns:1fr 1fr;gap:10px}.scard{height:250px}.scard .pic{inset:0 0 62px 0}.scard .nm{height:62px;padding:0 10px}.scard .nm b{font-size:12.5px}.scard .pr{font-size:14px}}
 @media (max-width:1100px){.tools{grid-template-columns:repeat(2,1fr)}.hero .orbit{opacity:.35;right:-80px}.est{grid-template-columns:1fr}.sum{position:static}.qs{display:none}}
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
@@ -913,6 +949,8 @@ p{margin:0}
     </form>
   </div>
   <div id="spOrders" hidden style="display:flex;flex-direction:column;gap:14px"></div>
+  <dialog class="bdlg sdlg" id="sDlg"><div class="glass card" id="sDlgBody" style="position:relative"></div></dialog>
+  <div class="scmp" id="sCmp" hidden></div>
 </section>
 
 <!-- ============ CAMERA ============ -->
@@ -1084,12 +1122,26 @@ function reply(q){const s=q.toLowerCase();
 const lmHtml=a=>{const e=String(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return `<div style="white-space:pre-wrap">${e.replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`;};
 const lmSetBtn=`<button class="ghost" type="button" data-lmset style="align-self:flex-start;padding:7px 12px;margin-top:8px;font-size:13px">Mở cài đặt AI (LM Studio)</button>`;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-lmset]'))return;location.hash='build';setTimeout(()=>{const b=document.getElementById('bLmBox');if(b){b.open=true;b.scrollIntoView({behavior:'smooth'});}},400);});
-const ASSIST_SYS='Bạn là SmartCool AI, chuyên gia điện lạnh (máy lạnh, tủ lạnh, tủ đông, máy giặt) ở Việt Nam. Trả lời tiếng Việt, thân thiện, ngắn gọn (tối đa khoảng 10 dòng), không lặp lại câu. Nếu người dùng chỉ chào hỏi hoặc cảm ơn thì trả lời tự nhiên 1-2 câu. Khi hỏi sự cố: nêu nguyên nhân thường gặp và các bước kiểm tra an toàn người dùng tự làm được, việc nào cần kỹ thuật viên (gas, điện, hàn ống) thì nói rõ. Có dấu hiệu cháy, khét, rò điện thì khuyên ngắt điện ngay và gọi thợ. Không bịa mã lỗi hay giá; nếu chưa chắc thì hỏi thêm hãng, model, mã lỗi.';
+const ASSIST_SYS='Bạn là SmartCool AI, trợ lý của cửa hàng điện lạnh SmartCool ở Việt Nam. Bạn CHỈ tư vấn về máy lạnh (điều hòa), tủ lạnh, tủ đông và linh kiện tủ lạnh. Luôn trả lời bằng tiếng Việt, ngắn gọn 3-6 câu, không lặp ý.\nQuy tắc:\n- Người dùng chỉ gõ tên hãng (ví dụ Toshiba) thì hiểu là hỏi máy lạnh/tủ lạnh hãng đó và dựa vào danh sách hàng của cửa hàng.\n- Chỉ nêu sản phẩm, model, giá có trong mục HÀNG CỦA CỬA HÀNG. Không có thì nói cửa hàng chưa bán, không bịa.\n- Không nói về máy giặt, tivi, điện thoại hay chủ đề khác; nếu bị hỏi thì nói lịch sự là bạn chỉ hỗ trợ điện lạnh.\n- Hỏi sự cố: nêu nguyên nhân hay gặp và bước kiểm tra an toàn; việc về gas, điện, hàn ống thì khuyên gọi thợ.\n- Chào hỏi thì đáp 1-2 câu và hỏi họ cần gì.';
+const AI_BRANDS=['daikin','panasonic','lg','samsung','toshiba','aqua','sharp','casper','hitachi','sanaky','electrolux','mitsubishi','gree','midea','funiki','nagakawa','beko','reetech','sumikura','alaska','hòa phát'];
+const OFF_TOPIC=/máy giặt|tivi|\btv\b|điện thoại|laptop|máy tính|xe máy|ô tô|nồi cơm|lò vi sóng|máy sấy/i;
+/* Lấy vài món liên quan trong cửa hàng đưa cho AI (giữ ngắn vì model nhỏ, context ít) */
+async function aiShopCtx(q){try{await Promise.race([sLoad(),new Promise(r=>setTimeout(r,4000))]);}catch{}
+ if(!S.cat)return '';const s=q.toLowerCase(),P=S.cat.products;
+ const type=/tủ đông|đông/.test(s)?'FREEZER':/tủ lạnh/.test(s)?'REFRIGERATOR':/máy lạnh|điều hòa|điều hoà|máy điều|\bhp\b|btu/.test(s)?'AIR_CONDITIONER':'';
+ const brands=AI_BRANDS.filter(b=>new RegExp('(^|[^a-zà-ỹ])'+b+'($|[^a-zà-ỹ])').test(s));
+ let hit=P.filter(p=>(!brands.length||brands.includes(p.brand.toLowerCase()))&&(!type||p.group===type));
+ const shop=/mua|giá|bao nhiêu|nên chọn|tư vấn|loại nào|hãng|model|rẻ|tốt|cửa hàng|bán|có không/.test(s)||brands.length||(type&&q.split(/\s+/).length<=5);
+ if(!shop&&!brands.length)return '';
+ const lines=hit.slice(0,6).map(p=>`- ${p.name} (${p.model}): ${fmt(p.price)}${p.inverter?', Inverter':''}${p.suitableRoomArea?', phòng '+p.suitableRoomArea:''}`);
+ const miss=brands.filter(b=>!P.some(p=>p.brand.toLowerCase()===b));
+ return '\n\nHÀNG CỦA CỬA HÀNG liên quan câu hỏi:\n'+(lines.length?lines.join('\n'):'(không có món phù hợp)')+(miss.length?`\nCửa hàng KHÔNG bán hãng: ${miss.join(', ')}.`:'')+'\nKhách xem và mua ở trang Cửa hàng.';}
 let chatHist=[];
 async function ask(q){q=q.trim();if(!q)return;uMsg(q);const t=document.createElement('div');t.className='m-a';t.innerHTML=`<div class="orb">${ico('snow')}</div><div class="typing glass"><i></i><i></i><i></i></div>`;msgs.append(t);msgs.scrollTop=1e6;
  if(/khét|cháy|khói|giật|rò điện/.test(q.toLowerCase())){setTimeout(()=>{t.remove();const[h,tag]=reply(q);aMsg(h,tag);},reduce?200:600);return;}
+ if(OFF_TOPIC.test(q)&&!/máy lạnh|tủ lạnh|tủ đông|điều hòa|điều hoà/i.test(q)){setTimeout(()=>{t.remove();aMsg('<p>Mình là trợ lý điện lạnh nên chỉ hỗ trợ <b>máy lạnh, tủ lạnh, tủ đông</b> và linh kiện tủ lạnh thôi. Bạn cần tư vấn hoặc sửa thiết bị nào trong số đó không?</p>');},reduce?200:500);return;}
  chatHist.push({role:'user',content:q});
- try{const a=await lmChat([{role:'system',content:ASSIST_SYS},...chatHist.slice(-8)],500);chatHist.push({role:'assistant',content:a});t.remove();aMsg(lmHtml(a),'LM Studio');}
+ try{const ctx=await aiShopCtx(q);const a=await lmChat([{role:'system',content:ASSIST_SYS+ctx},...chatHist.slice(-3).map(m=>({role:m.role,content:m.content.slice(0,280)}))],320);chatHist.push({role:'assistant',content:a});t.remove();aMsg(lmHtml(a),'LM Studio');}
  catch(e){chatHist.pop();t.remove();const[h,tag]=reply(q);aMsg(h+`<p class="note" style="font-size:12px;margin-top:8px">Trả lời dự phòng vì chưa gọi được LM Studio: ${e.message.replace(/[<>&]/g,'')}</p>`+lmSetBtn,tag||'Dự phòng');}}
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatIn').value;$('#chatIn').value='';ask(v);});
 msgs.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q);});
@@ -1282,7 +1334,7 @@ const lmCfg=()=>{const c=lmLocal(),sv=LM_SRV&&LM_SRV.url?LM_SRV:null,mine=c.url&
  const src=mine?c:sv||c;return{url:(src.url||'http://localhost:1234').replace(/\/+$/,''),model:src.model||(sv&&sv.model)||'qwen/qwen3-vl-2b',shared:!mine&&!!sv};};
 const lmClean=s=>{const seen=new Set(),out=[];for(const l of String(s||'').replace(/<think>[\s\S]*?<\/think>/g,'').split('\n')){const k=l.replace(/^[\s*•-]+/,'').trim().toLowerCase();if(k.length>12){if(seen.has(k))continue;seen.add(k);}if(!k&&out.length&&!out[out.length-1].trim())continue;out.push(l);}return out.join('\n').trim();};
 async function lmChat(messages,max=900,retry=true){await Promise.race([lmSrv(),new Promise(r=>setTimeout(r,8000))]);const c=lmCfg(),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),120000);
- try{const r=await fetch(c.url+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:c.model,messages,temperature:.5,top_p:.9,max_tokens:max,repeat_penalty:1.18,frequency_penalty:.6,presence_penalty:.3,stream:false}),signal:ctl.signal});
+ try{const r=await fetch(c.url+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:c.model,messages,temperature:.3,top_p:.85,max_tokens:max,repeat_penalty:1.18,frequency_penalty:.6,presence_penalty:.3,stream:false}),signal:ctl.signal});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&(j.error.message||j.error))||'LM Studio trả lỗi '+r.status);return lmClean(j.choices&&j.choices[0]&&j.choices[0].message.content);}
  catch(e){if(ctl.signal.aborted)throw new Error('LM Studio phản hồi quá lâu. Model có thể đang tải, thử lại sau ít giây.');if(e instanceof TypeError){if(retry){await lmSrv(true);if(lmCfg().url!==c.url)return lmChat(messages,max,false);}throw new Error(`Không kết nối được LM Studio tại ${c.url}. Máy LM Studio cần đang mở và chạy file tunnel.`);}throw e;}
  finally{clearTimeout(t);}}
@@ -1388,7 +1440,7 @@ $('#bSavedNew').onclick=()=>{B.sel={};B.open=null;bCheck();bTab('bpBuild');};
 addEventListener('hashchange',()=>{if(location.hash==='#build'){bLoad();bCount();}});if(location.hash==='#build'){bLoad();bCount();}
 
 /* ===== CỬA HÀNG: sản phẩm + linh kiện, giỏ hàng, đặt hàng (lưu vào server, Admin xem ở "Đơn mua hàng") ===== */
-const S={cat:null,loading:null,tab:'PRODUCT',group:'',pay:'COD',orders:[]};
+const S={cat:null,loading:null,tab:'PRODUCT',group:'',pay:'COD',orders:[],cmp:[]};
 const CART_KEY='smartcool_cart';
 const sEsc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sGet=()=>{try{const c=JSON.parse(localStorage.getItem(CART_KEY)||'[]');return Array.isArray(c)?c:[];}catch{return [];}};
@@ -1409,11 +1461,14 @@ function sRender(){if(!S.cat)return;const items=S.tab==='COMPONENT'?S.cat.compon
  const q=$('#sQ').value.trim().toLowerCase(),sort=$('#sSort').value;
  let list=items.filter(i=>(!S.group||i.group===S.group)&&(!q||[i.name,i.brand,i.model,i.sku,i.groupLabel].join(' ').toLowerCase().includes(q)));
  if(sort)list=[...list].sort((a,b)=>sort==='asc'?a.price-b.price:b.price-a.price);
- $('#sGrid').innerHTML=list.length?list.map(i=>{const tags=i.kind==='PRODUCT'?[i.capacity,i.inverter?'Inverter':'',i.energyRating,i.warrantyMonths?`BH ${i.warrantyMonths} tháng`:'']:[i.powerW?`${i.powerW} W`:'',i.voltage,...(i.specs||[]).slice(0,2)];
-  const out=i.kind==='COMPONENT'&&i.stock<=0;
-  return `<article class="glass scard">${sPic(i,'pic').replace('</div>',`<span class="tg">${sEsc(i.groupLabel)}</span></div>`)}<div class="bd"><b>${sEsc(i.name)}</b><small>${sEsc([i.brand,i.kind==='PRODUCT'?i.model:i.sku].filter(Boolean).join(' · '))}</small>
-   <div class="tags">${tags.filter(Boolean).map(t=>`<span>${sEsc(t)}</span>`).join('')}</div>
-   <div class="ft"><span class="pr">${fmt(i.price)}</span>${out?'<span class="out">Hết hàng</span>':`<button class="btn add" data-add="${i.kind}|${i.id}">${ico('plus')}Thêm</button>`}</div>${i.kind==='COMPONENT'&&!out?`<small>Còn ${i.stock} cái</small>`:''}</div></article>`;}).join('')
+ $('#sGrid').innerHTML=list.length?list.map(i=>{const out=i.kind==='COMPONENT'&&i.stock<=0,inC=S.cmp.some(c=>c.kind===i.kind&&c.id===i.id),key=`${i.kind}|${i.id}`;
+  return `<article class="scard" tabindex="0" data-open="${key}" aria-label="${sEsc(i.name)}">${sPic(i,'pic')}<span class="tg">${sEsc(i.groupLabel)}</span>${inC?'<span class="tg cmp">Đang so sánh</span>':''}
+   <div class="nm"><b>${sEsc(i.name)}</b><span class="pr">${fmt(i.price)}</span></div>
+   <div class="info"><b>${sEsc(i.name)}</b><small>${sEsc([i.brand,i.kind==='PRODUCT'?i.model:i.sku].filter(Boolean).join(' · '))}</small>
+    <div class="tags">${sTags(i).map(t=>`<span>${sEsc(t)}</span>`).join('')}</div>${i.description?`<p>${sEsc(i.description)}</p>`:''}
+    <span class="pr">${fmt(i.price)}</span>${out?'<span class="out">Hết hàng</span>':''}
+    <div class="acts">${out?'':`<button class="btn" data-add="${key}">${ico('plus')}Thêm vào giỏ</button>`}<button class="ghost" data-cmp="${key}">${ico('sliders')}${inC?'Bỏ so sánh':'So sánh'}</button></div>
+    <small class="more">Bấm vào để xem chi tiết</small></div></article>`;}).join('')
   :`<div class="glass card sempty" style="grid-column:1/-1"><b>Không có hàng phù hợp</b><p class="note">${items.length?'Thử từ khóa khác hoặc chọn "Tất cả".':'Admin chưa thêm hàng vào mục này.'}</p></div>`;}
 function sAdd(kind,id,q=1){const it=sFind(kind,id);if(!it)return;const c=sGet();const cur=c.find(x=>x.kind===kind&&x.id===id);
  const max=kind==='COMPONENT'?Math.min(20,it.stock):20;const next=Math.min(max,(cur?cur.quantity:0)+q);
@@ -1442,8 +1497,52 @@ $('#sTabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(b){sTab(b.data
 $('#sGoCart').onclick=()=>sTab('cart');
 $('#sGroups').onclick=e=>{const b=e.target.closest('[data-g]');if(b){S.group=b.dataset.g;sRender();}};
 let sT;$('#sQ').oninput=()=>{clearTimeout(sT);sT=setTimeout(sRender,200);};$('#sSort').onchange=sRender;
-$('#sGrid').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const[k,id]=b.dataset.add.split('|');sAdd(k,id,1);const it=sFind(k,id);toast(`Đã thêm "${it.name}" vào giỏ.`);
- b.innerHTML=ico('check')+'Đã thêm';setTimeout(()=>{b.innerHTML=ico('plus')+'Thêm';},1200);};
+$('#sGrid').onclick=e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-cmp]'),o=e.target.closest('[data-open]');
+ if(a){const[k,id]=a.dataset.add.split('|');sAdd(k,id,1);toast(`Đã thêm "${sFind(k,id).name}" vào giỏ.`);a.innerHTML=ico('check')+'Đã thêm';setTimeout(()=>{a.innerHTML=ico('plus')+'Thêm vào giỏ';},1200);return;}
+ if(c){const[k,id]=c.dataset.cmp.split('|');sCmpToggle(k,id);return;}
+ if(o){const[k,id]=o.dataset.open.split('|');sDetail(k,id);}};
+$('#sGrid').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('[data-open]')){const[k,id]=e.target.dataset.open.split('|');sDetail(k,id);}};
+const sTags=i=>(i.kind==='PRODUCT'?[i.capacity,i.inverter?'Inverter':'',i.energyRating,i.warrantyMonths?`BH ${i.warrantyMonths} tháng`:'']:[i.powerW?`${i.powerW} W`:'',i.voltage,...(i.specs||[]).slice(0,2)]).filter(Boolean);
+function sRows(i){const P=i.kind==='PRODUCT';return (P?[
+  ['Hãng',i.brand],['Model',i.model],['Loại',i.groupLabel],['Công suất',i.capacity],['Công suất lạnh',i.coolingCapacity?`${i.coolingCapacity.toLocaleString('vi-VN')} BTU`:''],
+  ['Điện tiêu thụ',i.powerConsumption?`${i.powerConsumption} kW`:''],['Inverter',i.inverter?'Có':'Không'],['Tiết kiệm điện',i.energyRating],['Phòng phù hợp',i.suitableRoomArea],
+  ['Bảo hành',i.warrantyMonths?`${i.warrantyMonths} tháng`:''],['Xuất xứ',i.origin],['Phí lắp đặt',i.installationCost!=null?fmt(i.installationCost):'']]
+ :[['Hãng',i.brand],['Mã',i.sku],['Nhóm',i.groupLabel],['Điện năng',i.powerW?`${i.powerW} W`:''],['Điện áp',i.voltage],['Công suất lạnh / tải',i.capacityW?`${i.capacityW} W`:''],
+  ['Dung tích',i.volumeLiters?`${i.volumeLiters} lít`:''],['Nhiệt độ thấp nhất',i.minTempC!=null?`${i.minTempC}°C`:''],['Thông số',(i.specs||[]).join(', ')],['Còn trong kho',`${i.stock} cái`]]).filter(r=>r[1]);}
+function sDetail(k,id){const i=sFind(k,id);if(!i)return;const out=k==='COMPONENT'&&i.stock<=0,inC=S.cmp.some(c=>c.kind===k&&c.id===id),key=`${k}|${id}`;
+ const list=(t,a)=>a&&a.length?`<div><div class="sec-t" style="font-size:15px;margin:4px 0 6px">${t}</div><ul class="slist">${a.map(x=>`<li>${sEsc(x)}</li>`).join('')}</ul></div>`:'';
+ $('#sDlgBody').innerHTML=`<button class="sx" data-x aria-label="Đóng">✕</button><div class="sdet">${i.imageUrl?`<div class="shero"><img src="${sEsc(i.imageUrl)}" alt=""></div>`:`<div class="shero ph0">${ico(S_ICON[i.group]||'box')}</div>`}
+  <div><span class="tag">${sEsc(i.groupLabel)}</span><h2 style="margin-top:8px">${sEsc(i.name)}</h2><div class="pr gt">${fmt(i.price)}</div>
+  <dl class="skv">${sRows(i).map(([a,b])=>`<dt>${a}</dt><dd>${sEsc(b)}</dd>`).join('')}</dl></div></div>
+  ${i.description?`<p style="color:#C7D6EE;margin:0">${sEsc(i.description)}</p>`:''}${i.installNote?`<p class="note" style="margin:0">Lắp đặt: ${sEsc(i.installNote)}</p>`:''}
+  ${list('Tính năng',i.features)}${list('Ưu điểm',i.advantages)}${list('Lưu ý',i.disadvantages)}
+  <div class="row"><button class="ghost" data-cmp="${key}">${ico('sliders')}${inC?'Bỏ so sánh':'Thêm vào so sánh'}</button>${out?'<span class="out" style="color:#FCA5A5;font-weight:700">Hết hàng</span>':`<button class="btn" data-add="${key}">${ico('cart')}Thêm vào giỏ</button>`}</div>`;
+ const d=$('#sDlg');if(!d.open)d.showModal();}
+function sCmpToggle(k,id){const i=S.cmp.findIndex(c=>c.kind===k&&c.id===id);
+ if(i>=0)S.cmp.splice(i,1);
+ else{if(S.cmp.length&&S.cmp[0].kind!==k){toast('Chỉ so sánh sản phẩm với sản phẩm, linh kiện với linh kiện. Đã bắt đầu danh sách so sánh mới.');S.cmp=[];}
+  if(S.cmp.length>=3){toast('So sánh tối đa 3 món. Bỏ bớt một món trước nhé.');return;}S.cmp.push({kind:k,id});}
+ sCmpBar();sRender();if($('#sDlg').open&&!$('#sCmpTbl'))sDetail(k,id);}
+function sCmpBar(){const b=$('#sCmp'),its=S.cmp.map(c=>sFind(c.kind,c.id)).filter(Boolean);b.hidden=!its.length||location.hash.slice(1)!=='shop';if(!its.length)return;
+ b.innerHTML=its.map(i=>i.imageUrl?`<div class="th"><img src="${sEsc(i.imageUrl)}" alt=""></div>`:`<div class="th">${ico(S_ICON[i.group]||'box')}</div>`).join('')+
+  `<small>${its.length}/3 món</small><button class="btn" id="sCmpGo"${its.length<2?' disabled':''}>${ico('sliders')}So sánh ngay</button><button class="ghost" id="sCmpClr">Xóa</button>`;}
+$('#sCmp').onclick=e=>{if(e.target.closest('#sCmpClr')){S.cmp=[];sCmpBar();sRender();}if(e.target.closest('#sCmpGo'))sCompare();};
+function sCompare(){const its=S.cmp.map(c=>sFind(c.kind,c.id)).filter(Boolean);if(its.length<2)return;
+ const keys=[...new Set(its.flatMap(i=>sRows(i).map(r=>r[0])))].filter(k=>!['Loại','Nhóm'].includes(k)||new Set(its.map(i=>i.groupLabel)).size>1);
+ const val=(i,k)=>(sRows(i).find(r=>r[0]===k)||[])[1]||'—';const min=Math.min(...its.map(i=>i.price));
+ const pic=i=>i.imageUrl?`<div class="im"><img src="${sEsc(i.imageUrl)}" alt=""></div>`:`<div class="im">${ico(S_ICON[i.group]||'box')}</div>`;
+ $('#sDlgBody').innerHTML=`<button class="sx" data-x aria-label="Đóng">✕</button><div class="sec-t" style="margin:0">${ico('sliders')}So sánh ${its.length} món</div><div class="stwrap"><table class="stbl" id="sCmpTbl">
+  <tr><th></th>${its.map(i=>`<td>${pic(i)}<b style="display:block;margin-top:8px">${sEsc(i.name)}</b></td>`).join('')}</tr>
+  <tr><th>Giá</th>${its.map(i=>`<td class="${i.price===min?'best':''}">${fmt(i.price)}${i.price===min?' · rẻ nhất':''}</td>`).join('')}</tr>
+  ${keys.map(k=>`<tr><th>${k}</th>${its.map(i=>`<td>${sEsc(val(i,k))}</td>`).join('')}</tr>`).join('')}
+  ${its[0].kind==='PRODUCT'?`<tr><th>Tính năng</th>${its.map(i=>`<td>${sEsc((i.features||[]).join(', ')||'—')}</td>`).join('')}</tr>`:''}
+  <tr><th></th>${its.map(i=>`<td>${i.kind==='COMPONENT'&&i.stock<=0?'Hết hàng':`<button class="btn" data-add="${i.kind}|${i.id}" style="padding:8px 12px;font-size:13px">${ico('plus')}Thêm vào giỏ</button>`}</td>`).join('')}</tr></table></div>`;
+ const d=$('#sDlg');if(!d.open)d.showModal();}
+$('#sDlg').onclick=e=>{const d=$('#sDlg');if(e.target===d||e.target.closest('[data-x]')){d.close();return;}
+ const a=e.target.closest('[data-add]'),c=e.target.closest('[data-cmp]');
+ if(a){const[k,id]=a.dataset.add.split('|');sAdd(k,id,1);toast(`Đã thêm "${sFind(k,id).name}" vào giỏ.`);a.innerHTML=ico('check')+'Đã thêm';}
+ if(c){const[k,id]=c.dataset.cmp.split('|');sCmpToggle(k,id);}};
+addEventListener('hashchange',sCmpBar);
 $('#sLines').onclick=e=>{const q=e.target.closest('[data-q]'),r=e.target.closest('[data-rm]'),g=e.target.closest('[data-goto]');
  if(q){const[k,id,d]=q.dataset.q.split('|');sAdd(k,id,Number(d));sCart();}
  if(r){const[k,id]=r.dataset.rm.split('|');sSet(sGet().filter(x=>!(x.kind===k&&x.id===id)));sCart();}
