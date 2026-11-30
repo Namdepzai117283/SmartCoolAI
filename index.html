@@ -986,11 +986,19 @@ function reply(q){const s=q.toLowerCase();
  if(/chảy nước|nhỏ nước|rỉ nước/.test(s))return[`<p>Máy lạnh chảy nước thường do:</p><ol class="steps"><li>Ống thoát nước nghẹt hoặc gập.</li><li>Dàn lạnh lắp nghiêng sai chiều thoát.</li><li>Khay nước bẩn, đầy.</li></ol><p class="muted">Ngắt điện trước khi lau khay nước. Thông ống thoát nên để kỹ thuật viên làm.</p>`];
  if(/lịch|kỹ thuật viên|thợ/.test(s))return[`<p>Bạn chọn khung giờ và địa chỉ, SmartCool AI sẽ gửi yêu cầu cho kỹ thuật viên gần nhất.</p>`];
  return[`<p>Mình đã nhận câu hỏi. Bạn cho mình biết thêm <b>loại thiết bị, hãng, model</b> và <b>mã lỗi</b> (nếu có) để tư vấn chính xác hơn nhé.</p>`];}
-function ask(q){if(!q.trim())return;uMsg(q);const t=document.createElement('div');t.className='m-a';t.innerHTML=`<div class="orb">${ico('snow')}</div><div class="typing glass"><i></i><i></i><i></i></div>`;msgs.append(t);msgs.scrollTop=1e6;
- setTimeout(()=>{t.remove();const[h,tag]=reply(q);aMsg(h,tag);},reduce?200:1300);}
+const lmHtml=a=>{const e=String(a).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return `<div style="white-space:pre-wrap">${e.replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`;};
+const lmSetBtn=`<button class="ghost" type="button" data-lmset style="align-self:flex-start;padding:7px 12px;margin-top:8px;font-size:13px">Mở cài đặt AI (LM Studio)</button>`;
+document.addEventListener('click',e=>{if(!e.target.closest('[data-lmset]'))return;location.hash='build';setTimeout(()=>{const b=document.getElementById('bLmBox');if(b){b.open=true;b.scrollIntoView({behavior:'smooth'});}},400);});
+const ASSIST_SYS='Bạn là SmartCool AI, chuyên gia điện lạnh (máy lạnh, tủ lạnh, tủ đông, máy giặt) ở Việt Nam. Trả lời tiếng Việt, thân thiện, ngắn gọn (tối đa khoảng 10 dòng), không lặp lại câu. Nếu người dùng chỉ chào hỏi hoặc cảm ơn thì trả lời tự nhiên 1-2 câu. Khi hỏi sự cố: nêu nguyên nhân thường gặp và các bước kiểm tra an toàn người dùng tự làm được, việc nào cần kỹ thuật viên (gas, điện, hàn ống) thì nói rõ. Có dấu hiệu cháy, khét, rò điện thì khuyên ngắt điện ngay và gọi thợ. Không bịa mã lỗi hay giá; nếu chưa chắc thì hỏi thêm hãng, model, mã lỗi.';
+let chatHist=[];
+async function ask(q){q=q.trim();if(!q)return;uMsg(q);const t=document.createElement('div');t.className='m-a';t.innerHTML=`<div class="orb">${ico('snow')}</div><div class="typing glass"><i></i><i></i><i></i></div>`;msgs.append(t);msgs.scrollTop=1e6;
+ if(/khét|cháy|khói|giật|rò điện/.test(q.toLowerCase())){setTimeout(()=>{t.remove();const[h,tag]=reply(q);aMsg(h,tag);},reduce?200:600);return;}
+ chatHist.push({role:'user',content:q});
+ try{const a=await lmChat([{role:'system',content:ASSIST_SYS},...chatHist.slice(-8)],500);chatHist.push({role:'assistant',content:a});t.remove();aMsg(lmHtml(a),'LM Studio');}
+ catch(e){chatHist.pop();t.remove();const[h,tag]=reply(q);aMsg(h+`<p class="note" style="font-size:12px;margin-top:8px">Trả lời dự phòng vì chưa gọi được LM Studio: ${e.message.replace(/[<>&]/g,'')}</p>`+lmSetBtn,tag||'Dự phòng');}}
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatIn').value;$('#chatIn').value='';ask(v);});
 msgs.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q);});
-$('#newChat').onclick=()=>{msgs.innerHTML='';aMsg('<p>Xin chào! Mình là <b>SmartCool AI</b>. Bạn đang gặp vấn đề gì với máy lạnh, tủ lạnh hay tủ đông?</p>'+qr.replace('class="qr"','class="qr" style="margin-top:4px"'));};
+$('#newChat').onclick=()=>{msgs.innerHTML='';chatHist=[];aMsg('<p>Xin chào! Mình là <b>SmartCool AI</b>. Bạn đang gặp vấn đề gì với máy lạnh, tủ lạnh hay tủ đông?</p>'+qr.replace('class="qr"','class="qr" style="margin-top:4px"'));};
 $('#homeAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('#homeQ').value||'Máy lạnh không mát thì kiểm tra gì?';$('#homeQ').value='';location.hash='assistant';setTimeout(()=>ask(q),350);});
 
 /* diagnose */
@@ -1057,8 +1065,17 @@ refreshHist();
 /* camera */
 $('#camTxt').addEventListener('input',e=>$('#camN').textContent=e.target.value.length);
 $('#camHints').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=$('#camTxt');t.value+=(t.value&&!t.value.endsWith(' ')?', ':'')+b.textContent+': ';t.focus();$('#camN').textContent=t.value.length;});
-$('#camFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>10*1024*1024){toast('Ảnh lớn hơn 10 MB. Hãy chọn ảnh nhỏ hơn.');return;}const r=new FileReader();r.onload=()=>{const d=$('#drop');d.querySelector('img')?.remove();const im=new Image();im.src=r.result;im.alt='Ảnh thiết bị đã chọn';d.prepend(im);toast('Đã chọn ảnh: '+f.name);};r.readAsDataURL(f);});
-$('#camRun').onclick=()=>{const r=$('#camRes');r.classList.remove('show');void r.offsetWidth;r.classList.add('show');};
+let camImg=null;
+$('#camFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>10*1024*1024){toast('Ảnh lớn hơn 10 MB. Hãy chọn ảnh nhỏ hơn.');return;}const r=new FileReader();r.onload=()=>{const d=$('#drop');d.querySelector('img')?.remove();const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);camImg=cv.toDataURL('image/jpeg',.82);};im.src=r.result;im.alt='Ảnh thiết bị đã chọn';d.prepend(im);toast('Đã chọn ảnh: '+f.name);};r.readAsDataURL(f);});
+const CAM_PROMPT='Bạn là SmartCool AI, kỹ thuật viên điện lạnh. Xem ảnh thiết bị (nếu có) và mô tả của người dùng, trả lời tiếng Việt, ngắn gọn, đúng các mục sau, mỗi mục 1-3 dòng:\nThiết bị: loại, hãng, model đọc được trên tem (không đọc được thì ghi "chưa rõ").\nMã lỗi / dấu hiệu: những gì thấy trong ảnh hoặc mô tả.\nNguyên nhân có thể: 2-3 ý.\nNên làm ngay: các bước an toàn người dùng tự làm được.\nKhi nào gọi thợ: nói rõ.\nKhông bịa số liệu; có dấu hiệu cháy, khét, rò điện thì khuyên ngắt điện và gọi thợ ngay.';
+$('#camRun').onclick=async()=>{const r=$('#camRes'),btn=$('#camRun'),txt=$('#camTxt').value.trim();
+ if(!camImg&&!txt){toast('Hãy chọn ảnh hoặc nhập mô tả thiết bị trước.');return;}
+ const show=h=>{r.innerHTML=`<div class="orb" style="--a:#22D3EE;--b:#3B82F6">${ico('sparkles')}</div><div style="flex:1;min-width:0;color:#DCE6FF">${h}</div>`;r.classList.remove('show');void r.offsetWidth;r.classList.add('show');};
+ show('<p>SmartCool AI đang xem ảnh và mô tả của bạn…</p><div class="typing glass" style="margin-top:8px;align-self:flex-start"><i></i><i></i><i></i></div>');btn.disabled=true;
+ const content=[{type:'text',text:CAM_PROMPT+'\n\nMô tả của người dùng: '+(txt||'(không có, hãy dựa vào ảnh)')}];if(camImg)content.push({type:'image_url',image_url:{url:camImg}});
+ try{const a=await lmChat([{role:'user',content:camImg?content:content[0].text}],650);show(`<p style="font-size:12px;color:#67E8F9;margin-bottom:6px">Phân tích bởi LM Studio${camImg?' (có ảnh)':''}</p>`+lmHtml(a));}
+ catch(e){const[h]=reply(txt||'');show(`<p><b>Chưa gọi được LM Studio</b>, đây là gợi ý dự phòng theo mô tả:</p>${h}<p class="note" style="font-size:12px;margin-top:8px">${e.message.replace(/[<>&]/g,'')}</p>${lmSetBtn}`);}
+ finally{btn.disabled=false;}};
 
 /* ===== Tự build tủ lạnh ===== */
 const B={cat:null,sel:{},mode:'ASSEMBLED',tech:'',res:null,open:null,guide:{},mine:0};
