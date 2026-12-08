@@ -13,7 +13,7 @@ import { audit } from './audit.service';
 // ==========================================
 
 const DEVICE_LABEL: Record<string, string> = { AIR_CONDITIONER: 'Máy lạnh', REFRIGERATOR: 'Tủ lạnh', FREEZER: 'Tủ đông' };
-const PART_LABEL: Record<string, string> = { CABINET: 'Vỏ tủ cách nhiệt', COOLING: 'Nguồn lạnh', EVAPORATOR: 'Dàn lạnh', CONDENSER: 'Dàn nóng / tản nhiệt', CONTROLLER: 'Mạch điều khiển', POWER: 'Nguồn điện', ACCESSORY: 'Phụ kiện' };
+const PART_LABEL: Record<string, string> = { CABINET: 'Vỏ tủ cách nhiệt', COOLING: 'Nguồn lạnh', EVAPORATOR: 'Dàn lạnh', CONDENSER: 'Dàn nóng / tản nhiệt', CONTROLLER: 'Mạch điều khiển', POWER: 'Nguồn điện', ACCESSORY: 'Phụ kiện', AC_INDOOR: 'Dàn lạnh máy lạnh', AC_OUTDOOR: 'Dàn nóng máy lạnh', AC_PIPE: 'Ống đồng máy lạnh' };
 
 export async function getShopFees() {
   const s = await getSettings();

@@ -811,11 +811,23 @@ enum FridgeComponentCategory {
   CONTROLLER // mach dieu khien nhiet do
   POWER      // nguon dien
   ACCESSORY  // phu kien: quat, cam bien, den, ong dong...
+  AC_INDOOR  // may lanh: dan lanh (cuc trong nha)
+  AC_OUTDOOR // may lanh: dan nong (cuc ngoai troi, co may nen)
+  AC_PIPE    // may lanh: bo ong dong + bao on + day dien
+}
+
+// Loai thiet bi khach tu build
+enum BuildDevice {
+  FRIDGE          // tu lanh / tu mat
+  FREEZER         // tu dong (-18 do C)
+  AIR_CONDITIONER // may lanh / dieu hoa
 }
 
 enum CoolingTech {
   COMPRESSOR
   PELTIER
+  INVERTER     // may lanh Inverter
+  NON_INVERTER // may lanh thuong
   ANY
 }
 
@@ -839,6 +851,7 @@ model FridgeComponent {
   sku        String                  @unique @db.VarChar(60)
   category   FridgeComponentCategory
   tech       CoolingTech             @default(ANY)
+  devices    BuildDevice[]           @default([FRIDGE, FREEZER]) // dung cho loai thiet bi nao
   name       String                  @db.VarChar(255)
   brand      String?                 @db.VarChar(100)
   price      Decimal                 @db.Decimal(15, 0)
@@ -869,6 +882,7 @@ model FridgeBuild {
   code         String            @unique @db.VarChar(20)
   userId       String            @map("user_id") @db.Uuid
   technicianId String?           @map("technician_id") @db.Uuid
+  device       BuildDevice       @default(FRIDGE)
   mode         FridgeBuildMode
   status       FridgeBuildStatus @default(NEW)
   name         String?           @db.VarChar(150)

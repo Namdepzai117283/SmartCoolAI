@@ -144,12 +144,12 @@ const PAGES = [
   { id: 'dashboard', label: 'Tổng quan', icon: 'activity', perm: 'dashboard:read', sub: 'KPI, biểu đồ và cảnh báo khẩn cấp' },
   { id: 'devices', label: 'Thiết bị IoT', icon: 'thermo', perm: 'devices:read', sub: 'Tra cứu Serial/MAC, trạng thái, thông số vận hành' },
   { id: 'tickets', label: 'Phiếu dịch vụ', icon: 'ticket', perm: 'tickets:read', sub: 'Tiếp nhận, điều phối, lịch sử sửa chữa' },
-  { id: 'fridgeBuilds', label: 'Đơn build tủ lạnh', icon: 'fridge', perm: 'tickets:read', sub: 'Tủ lạnh cá nhân hóa (thợ lắp & giao) và đơn linh kiện tự lắp' },
+  { id: 'fridgeBuilds', label: 'Đơn tự build thiết bị', icon: 'fridge', perm: 'tickets:read', sub: 'Tủ lạnh, tủ đông, máy lạnh khách tự build: thợ lắp & giao hoặc linh kiện tự lắp' },
   { id: 'shopOrders', label: 'Đơn mua hàng', icon: 'cart', perm: 'tickets:read', sub: 'Đơn khách đặt ở trang Cửa hàng: sản phẩm và linh kiện' },
   { id: 'maintenance', label: 'Bảo trì định kỳ', icon: 'cal', perm: 'tickets:read', sub: 'Chu kỳ bảo dưỡng và nhắc khách hàng' },
   { group: 'Danh mục' },
   { id: 'products', label: 'Sản phẩm & giá', icon: 'box', perm: 'dashboard:read', sub: 'Thông tin sản phẩm, giá bán, phí lắp đặt – web chính lấy dữ liệu từ đây' },
-  { id: 'fridgeParts', label: 'Linh kiện tủ lạnh', icon: 'chip', perm: 'dashboard:read', sub: 'Linh kiện cho tính năng Tự build tủ lạnh: giá, công suất, tương thích' },
+  { id: 'fridgeParts', label: 'Linh kiện tự build', icon: 'chip', perm: 'dashboard:read', sub: 'Linh kiện tủ lạnh, tủ đông, máy lạnh cho tính năng Tự build: giá, công suất, tương thích' },
   { id: 'catalog', label: 'Bảng mã lỗi', icon: 'alert', perm: 'devices:read', sub: 'Mã lỗi theo hãng, nguyên nhân và cách khắc phục' },
   { id: 'firmware', label: 'Firmware / OTA', icon: 'chip', perm: 'devices:read', sub: 'Phát hành và đẩy cập nhật phần mềm' },
   { group: 'Con người' },
@@ -552,10 +552,14 @@ async function showTicket(id) {
 // ===== 3b. ĐƠN BUILD TỦ LẠNH =====
 L.buildStatus = { NEW: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', ASSEMBLING: 'Đang lắp ráp', DELIVERING: 'Đang giao', DONE: 'Hoàn thành', CANCELLED: 'Đã hủy', SAVED: 'Khách lưu nháp' };
 L.buildMode = { ASSEMBLED: 'Cá nhân hóa – thợ lắp & giao', DIY: 'Tự lắp – giao linh kiện' };
-L.coolTech = { COMPRESSOR: 'Máy nén', PELTIER: 'Sò Peltier', ANY: 'Dùng chung' };
-L.fridgeCat = { CABINET: 'Vỏ tủ cách nhiệt', COOLING: 'Nguồn lạnh', EVAPORATOR: 'Dàn lạnh', CONDENSER: 'Dàn nóng / tản nhiệt', CONTROLLER: 'Mạch điều khiển', POWER: 'Nguồn điện', ACCESSORY: 'Phụ kiện' };
+L.coolTech = { COMPRESSOR: 'Máy nén', PELTIER: 'Sò Peltier', INVERTER: 'Máy lạnh Inverter', NON_INVERTER: 'Máy lạnh thường', ANY: 'Dùng chung' };
+L.fridgeCat = { CABINET: 'Vỏ tủ cách nhiệt', COOLING: 'Nguồn lạnh', EVAPORATOR: 'Dàn lạnh', CONDENSER: 'Dàn nóng / tản nhiệt', CONTROLLER: 'Mạch điều khiển', POWER: 'Nguồn điện', ACCESSORY: 'Phụ kiện', AC_INDOOR: 'Máy lạnh: dàn lạnh', AC_OUTDOOR: 'Máy lạnh: dàn nóng', AC_PIPE: 'Máy lạnh: ống đồng' };
+L.buildDevice = { FRIDGE: 'Tủ lạnh', FREEZER: 'Tủ đông', AIR_CONDITIONER: 'Máy lạnh' };
+L.partDevices = { 'FRIDGE,FREEZER': 'Tủ lạnh + tủ đông', FRIDGE: 'Chỉ tủ lạnh', FREEZER: 'Chỉ tủ đông', AIR_CONDITIONER: 'Máy lạnh', 'FRIDGE,FREEZER,AIR_CONDITIONER': 'Mọi thiết bị' };
 Object.assign(tone, { CONFIRMED: 'vio', ASSEMBLING: 'warn', DELIVERING: 'info', SAVED: 'dim' });
-const buildFilter = { q: '', status: '', mode: '', page: 1 };
+const buildFilter = { q: '', status: '', mode: '', device: '', page: 1 };
+const buildName = (r) => r.name || (r.device === 'AIR_CONDITIONER' ? `Máy lạnh phòng ${r.specs?.areaM2 ?? '?'} m²` : `${L.buildDevice[r.device] || 'Tủ'} ${r.specs?.volumeLiters ?? '?'} lít`);
+const buildSize = (r) => (r.device === 'AIR_CONDITIONER' ? `${r.specs?.coolingBtu ? Math.round(r.specs.coolingBtu / 1000) + 'k BTU' : '?'} · phòng ${r.specs?.areaM2 ?? '?'} m²` : `${r.specs?.volumeLiters ?? '?'} lít`);
 
 VIEWS.fridgeBuilds = async () => {
   $('#view').innerHTML = `<div class="kpis" id="fbKpi"></div><div class="glass card" style="margin-top:14px">
@@ -563,6 +567,7 @@ VIEWS.fridgeBuilds = async () => {
       <input type="search" id="fbq" placeholder="Mã đơn / tên / SĐT / email…" value="${esc(buildFilter.q)}">
       <select id="fbs">${opts(L.buildStatus, buildFilter.status, 'Mọi trạng thái (trừ nháp)')}</select>
       <select id="fbm">${opts(L.buildMode, buildFilter.mode, 'Mọi hình thức')}</select>
+      <select id="fbd">${opts(L.buildDevice, buildFilter.device, 'Mọi thiết bị')}</select>
     </div></div><div id="fbTable"></div></div>`;
   const load = async () => {
     const res = await api('/admin/fridge-builds' + qs({ ...buildFilter, limit: 15 }));
@@ -575,7 +580,7 @@ VIEWS.fridgeBuilds = async () => {
       + kpi('Doanh thu đơn build', money(revenue), 'không tính đơn hủy', 'wallet', C.ice);
     const cols = [
       { label: 'Mã', render: (r) => `<b class="mono">${esc(r.code)}</b><div class="small dim">${dt(r.createdAt)}</div>` },
-      { label: 'Cấu hình', render: (r) => `${esc(r.name || `Tủ ${r.specs?.volumeLiters ?? '?'} lít`)}<div class="small muted">${esc(L.coolTech[r.tech])} · ${r.specs?.volumeLiters ?? '?'} lít · ${r.specs?.totalPowerW ?? '?'} W · ${r.items.length} linh kiện</div>` },
+      { label: 'Cấu hình', render: (r) => `${esc(buildName(r))}<div class="small muted">${esc(L.buildDevice[r.device] || '')} · ${esc(L.coolTech[r.tech])} · ${esc(buildSize(r))} · ${r.specs?.totalPowerW ?? '?'} W · ${r.items.length} linh kiện</div>` },
       { label: 'Hình thức', render: (r) => `<span class="badge b-${r.mode === 'ASSEMBLED' ? 'info' : 'vio'}">${r.mode === 'ASSEMBLED' ? 'Thợ lắp & giao' : 'Tự lắp (DIY)'}</span>` },
       { label: 'Khách hàng', render: (r) => `${esc(r.contactName || r.user.profile?.fullName || r.user.email)}<div class="small dim">${esc(r.phone || '')}</div>` },
       { label: 'Kỹ thuật viên', render: (r) => esc(r.technician?.profile?.fullName || '—') },
@@ -591,6 +596,7 @@ VIEWS.fridgeBuilds = async () => {
   $('#fbq').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { buildFilter.q = e.target.value.trim(); buildFilter.page = 1; load(); }, 300); };
   $('#fbs').onchange = (e) => { buildFilter.status = e.target.value; buildFilter.page = 1; load(); };
   $('#fbm').onchange = (e) => { buildFilter.mode = e.target.value; buildFilter.page = 1; load(); };
+  $('#fbd').onchange = (e) => { buildFilter.device = e.target.value; buildFilter.page = 1; load(); };
   await load();
 };
 
@@ -601,8 +607,8 @@ async function showBuild(id, reload) {
   const techs = can('tickets:write') ? await techOptions() : [];
   const lv = { ok: 'ok', warn: 'warn', error: 'bad' };
   openDrawer(`
-    <h3>${esc(b.code)} · ${esc(b.name || `Tủ ${sp.volumeLiters ?? '?'} lít`)}</h3>
-    <div class="pill-row">${badge(b.status, L.buildStatus)} <span class="badge b-info">${esc(L.buildMode[b.mode])}</span> <span class="badge b-vio">${esc(L.coolTech[b.tech])}</span></div>
+    <h3>${esc(b.code)} · ${esc(buildName(b))}</h3>
+    <div class="pill-row"><span class="badge b-ok">${esc(L.buildDevice[b.device] || 'Tủ lạnh')}</span> ${badge(b.status, L.buildStatus)} <span class="badge b-info">${esc(L.buildMode[b.mode])}</span> <span class="badge b-vio">${esc(L.coolTech[b.tech])}</span></div>
     <section><h4>Giao cho</h4><dl class="kv">
       <dt>Người nhận</dt><dd>${esc(b.contactName || '—')} · ${esc(b.phone || '')}</dd>
       <dt>Địa chỉ</dt><dd>${esc(b.address || '—')}</dd>
@@ -610,7 +616,7 @@ async function showBuild(id, reload) {
       <dt>Ghi chú khách</dt><dd>${esc(b.note || '—')}</dd>
       <dt>Đặt lúc</dt><dd>${dt(b.createdAt)}</dd></dl></section>
     <section><h4>Thông số</h4><dl class="kv">
-      <dt>Dung tích</dt><dd>${sp.volumeLiters ?? '—'} lít</dd>
+      <dt>${b.device === 'AIR_CONDITIONER' ? 'Phòng / công suất' : 'Dung tích'}</dt><dd>${esc(buildSize(b))}</dd>
       <dt>Lạnh / tải nhiệt</dt><dd>${sp.coolingW ?? '—'} W / ${sp.heatLoadW ?? '—'} W</dd>
       <dt>Tổng công suất điện</dt><dd><b>${sp.totalPowerW ?? '—'} W</b> · ~${sp.kwhPerDay ?? '—'} kWh/ngày · ${money(sp.monthlyCost)}/tháng</dd>
       <dt>Nhiệt độ thấp nhất</dt><dd>${sp.estTempC ?? '—'}°C · ${esc(sp.usage || '')}</dd></dl>
@@ -708,7 +714,7 @@ async function showShopOrder(id, reload) {
   };
 }
 
-// ===== 5b. LINH KIỆN TỦ LẠNH =====
+// ===== 5b. LINH KIỆN TỰ BUILD (tủ lạnh, tủ đông, máy lạnh) =====
 const partFilter = { category: '', q: '' };
 async function partForm(p = {}) {
   return formModal(p.id ? 'Sửa linh kiện' : 'Thêm linh kiện', [
@@ -717,6 +723,7 @@ async function partForm(p = {}) {
     { name: 'brand', label: 'Hãng', value: p.brand, nullable: true },
     { name: 'category', label: 'Nhóm', type: 'select', options: Object.entries(L.fridgeCat), value: p.category },
     { name: 'tech', label: 'Công nghệ', type: 'select', options: Object.entries(L.coolTech), value: p.tech || 'ANY' },
+    { name: 'devices', label: 'Dùng cho thiết bị', type: 'select', options: Object.entries(L.partDevices), value: (p.devices || ['FRIDGE', 'FREEZER']).join(',') },
     { name: 'price', label: 'Giá bán (đ)', type: 'number', required: true, value: p.price, step: '1000' },
     { name: 'powerW', label: 'Điện tiêu thụ (W)', type: 'number', step: '0.1', value: p.powerW ?? 0 },
     { name: 'capacityW', label: 'Công suất (W) – lạnh / tải nhiệt / tải tối đa', type: 'number', step: '0.1', value: p.capacityW, nullable: true },
@@ -730,7 +737,7 @@ async function partForm(p = {}) {
     { name: 'description', label: 'Mô tả', type: 'textarea', value: p.description, full: true, nullable: true },
     { name: 'installNote', label: 'Lưu ý khi lắp (hiện trong hướng dẫn tự lắp)', type: 'textarea', value: p.installNote, full: true, nullable: true },
     { name: 'isActive', label: 'Đang bán (hiện trên web)', type: 'checkbox', value: p.id ? p.isActive : true },
-  ], { note: 'Web "Tự build tủ lạnh" dùng các con số này để kiểm tra tương thích: nguồn lạnh ≥ tải nhiệt vỏ tủ, dàn nóng ≥ lạnh + điện, nguồn điện ≥ tổng tải cùng điện áp.' });
+  ], { note: 'Web "Tự build" dùng các con số này để kiểm tra tương thích. Tủ: nguồn lạnh ≥ tải nhiệt vỏ tủ, dàn nóng ≥ lạnh + điện. Máy lạnh: công suất (W) = công suất lạnh (9.000 BTU ≈ 2640 W), dàn lạnh và dàn nóng phải cùng hãng, cùng công suất; ống đồng ghi công suất máy tối đa.' }).then((v) => { if (v && typeof v.devices === 'string') v.devices = v.devices.split(','); return v; });
 }
 VIEWS.fridgeParts = async () => {
   $('#view').innerHTML = `<div class="glass card"><div class="card-head"><div class="toolbar">
@@ -741,7 +748,7 @@ VIEWS.fridgeParts = async () => {
     const res = await api('/fridge-components' + qs(partFilter));
     const cols = [
       { label: 'Linh kiện', render: (r) => `<b>${esc(r.name)}</b><div class="small dim mono">${esc(r.sku)}${r.brand ? ` · ${esc(r.brand)}` : ''}</div>` },
-      { label: 'Nhóm', render: (r) => `${esc(L.fridgeCat[r.category])}<div class="small muted">${esc(L.coolTech[r.tech])}</div>` },
+      { label: 'Nhóm', render: (r) => `${esc(L.fridgeCat[r.category])}<div class="small muted">${esc(L.coolTech[r.tech])} · ${esc((r.devices || []).map((d) => L.buildDevice[d]).join(', '))}</div>` },
       { label: 'Thông số', render: (r) => `<span class="small">${[r.volumeLiters ? `${r.volumeLiters} lít` : '', r.capacityW != null ? `${r.capacityW} W` : '', r.powerW ? `điện ${r.powerW} W` : '', r.voltage || '', r.minTempC != null ? `${r.minTempC}°C` : ''].filter(Boolean).join(' · ')}</span>` },
       { label: 'Tồn', num: true, render: (r) => r.stock },
       { label: 'Giá', num: true, render: (r) => money(r.price) },

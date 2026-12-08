@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'fridgeBuild.assemblyFee': { value: 450000, description: 'Tự build tủ lạnh: phí thợ lắp ráp (đ)' },
   'fridgeBuild.gasService': { value: 450000, description: 'Tự build tủ lạnh: phí hàn ống & nạp gas cho tủ dùng máy nén (đ)' },
   'fridgeBuild.shippingAssembled': { value: 200000, description: 'Tự build tủ lạnh: phí giao tủ đã lắp (đ)' },
+  'fridgeBuild.acInstallFee': { value: 350000, description: 'Tự build máy lạnh: công thợ lắp đặt máy lạnh (đ)' },
   'fridgeBuild.shippingParts': { value: 35000, description: 'Tự build tủ lạnh: phí giao linh kiện tự lắp (đ)' },
   'ai.lmStudioUrl': { value: '', description: 'Link LM Studio dùng chung cho mọi người (máy LM Studio tự gửi lên mỗi lần mở tunnel; có thể dán tay)' },
   'ai.lmStudioModel': { value: 'qwen/qwen3-vl-2b', description: 'Model LM Studio dùng chung' },

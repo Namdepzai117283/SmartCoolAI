@@ -5,7 +5,7 @@ import {
   buildAdminUpdateSchema, buildCheckSchema, buildCreateSchema, buildQuerySchema,
   componentCreateSchema, componentQuerySchema, componentUpdateSchema, coolingTechSchema, recommendSchema,
 } from '../validators/fridge.validator';
-import { CATEGORY_INFO, DEFAULT_COMPONENTS, GUIDES, TECH_LABEL, evaluate, recommend, type Fees, type Part, type Picked } from './fridgeBuild.rules';
+import { CATEGORY_INFO, DEFAULT_COMPONENTS, DEVICE_INFO, GUIDES, TECH_LABEL, evaluate, recommend, type Device, type Fees, type Part, type Picked } from './fridgeBuild.rules';
 import { getSettings } from './setting.service';
 import { audit } from './audit.service';
 
@@ -22,7 +22,7 @@ export function serializeComponent(c: ComponentRow) {
 }
 function toPart(c: ComponentRow): Part {
   return {
-    id: c.id, sku: c.sku, category: c.category, tech: c.tech, name: c.name, price: Number(c.price), powerW: c.powerW,
+    id: c.id, sku: c.sku, category: c.category, tech: c.tech, devices: c.devices, name: c.name, brand: c.brand, price: Number(c.price), powerW: c.powerW,
     capacityW: c.capacityW, volumeLiters: c.volumeLiters, voltage: c.voltage, minTempC: c.minTempC, installNote: c.installNote,
   };
 }
@@ -36,6 +36,7 @@ export async function getFees(): Promise<Fees> {
     shippingParts: n('fridgeBuild.shippingParts', 35000),
     gasService: n('fridgeBuild.gasService', 450000),
     electricPrice: n('fridgeBuild.electricPrice', 3000),
+    acInstallFee: n('fridgeBuild.acInstallFee', 350000),
   };
 }
 
@@ -48,9 +49,9 @@ function serializeBuild<T extends { partsCost: unknown; assemblyFee: unknown; sh
   return { ...b, partsCost: Number(b.partsCost), assemblyFee: Number(b.assemblyFee), shippingFee: Number(b.shippingFee), totalCost: Number(b.totalCost) };
 }
 
-function newCode() {
+function newCode(device: Device = 'FRIDGE') {
   const d = new Date();
-  return `TL-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+  return `${DEVICE_INFO[device].prefix}-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 // Đọc linh kiện từ DB theo danh sách id, kiểm tra còn bán
@@ -67,12 +68,34 @@ async function loadPicked(items: { componentId: string; quantity: number }[]) {
   return { picked, rows: map };
 }
 
+// Chữ ký của một cấu hình: danh sách linh kiện đã sắp xếp (để nhận ra 2 cấu hình giống nhau)
+function signature(items: { componentId: string; quantity?: number }[]) {
+  return items.map((i) => `${i.componentId}x${i.quantity ?? 1}`).sort().join('|');
+}
+
+// Dọn các cấu hình "Đã lưu" bị trùng từ trước (giữ bản mới nhất)
+async function removeDuplicateSaved(userId: string) {
+  const saved = await prisma.fridgeBuild.findMany({ where: { userId, status: 'SAVED' }, orderBy: { createdAt: 'desc' }, select: { id: true, device: true, mode: true, items: true } });
+  const seen = new Set<string>(), dup: string[] = [];
+  for (const b of saved) {
+    const k = `${b.device}:${b.mode}:${signature(b.items as { componentId: string; quantity: number }[])}`;
+    if (seen.has(k)) dup.push(b.id); else seen.add(k);
+  }
+  if (dup.length) await prisma.fridgeBuild.deleteMany({ where: { id: { in: dup }, userId, status: 'SAVED' } });
+}
+
 export const fridgeComponentService = {
   // Tự nạp danh mục linh kiện mặc định khi bảng còn trống (deploy lần đầu trên Render/Neon)
+  // Bản 2 (12/2026): thêm linh kiện tủ đông + máy lạnh vào kho đã có, chỉ chạy một lần (Admin xóa món nào thì không bị thêm lại)
   async ensureDefaults() {
-    if (await prisma.fridgeComponent.count()) return 0;
-    await prisma.fridgeComponent.createMany({ data: DEFAULT_COMPONENTS, skipDuplicates: true });
-    return DEFAULT_COMPONENTS.length;
+    const SEED_VERSION = 2, KEY = 'fridgeBuild.seedVersion';
+    const row = await prisma.systemSetting.findUnique({ where: { key: KEY } });
+    const done = typeof row?.value === 'number' ? row.value : 0;
+    let added = 0;
+    if (!(await prisma.fridgeComponent.count())) added = (await prisma.fridgeComponent.createMany({ data: DEFAULT_COMPONENTS, skipDuplicates: true })).count;
+    else if (done < SEED_VERSION) added = (await prisma.fridgeComponent.createMany({ data: DEFAULT_COMPONENTS, skipDuplicates: true })).count;
+    if (done < SEED_VERSION) await prisma.systemSetting.upsert({ where: { key: KEY }, create: { key: KEY, value: SEED_VERSION, description: 'Phiên bản danh mục linh kiện mặc định đã nạp' }, update: { value: SEED_VERSION } });
+    return added;
   },
 
   async list(rawQuery: unknown, includeInactive: boolean) {
@@ -87,6 +110,7 @@ export const fridgeComponentService = {
     return {
       items: items.map(serializeComponent),
       categories: Object.entries(CATEGORY_INFO).sort((a, b) => a[1].order - b[1].order).map(([key, v]) => ({ key, ...v })),
+      devices: Object.entries(DEVICE_INFO).map(([key, v]) => ({ key, ...v, categories: v.slots })),
       techs: TECH_LABEL,
       fees: await getFees(),
     };
@@ -120,19 +144,21 @@ export const fridgeBuildService = {
   async check(body: unknown) {
     const data = parseInput(buildCheckSchema, body);
     const { picked } = await loadPicked(data.items);
-    return evaluate(picked, data.mode, await getFees());
+    return evaluate(picked, data.mode, await getFees(), { device: data.device, areaM2: data.areaM2 });
   },
 
   async recommend(rawQuery: unknown) {
     const q = parseInput(recommendSchema, rawQuery);
     const rows = await prisma.fridgeComponent.findMany({ where: { isActive: true } });
-    const rec = recommend(rows.map(toPart), { volume: q.volume, tech: q.tech, smart: q.smart });
+    const rec = recommend(rows.map(toPart), { device: q.device, volume: q.volume, area: q.area, tech: q.tech, smart: q.smart });
     const { picked } = await loadPicked(rec.items);
-    return { ...rec, result: evaluate(picked, 'ASSEMBLED', await getFees()) };
+    return { ...rec, result: evaluate(picked, 'ASSEMBLED', await getFees(), { device: q.device, areaM2: q.area }) };
   },
 
   guide(rawQuery: unknown) {
-    const tech = coolingTechSchema.catch('PELTIER').parse((rawQuery as { tech?: unknown })?.tech);
+    const raw = rawQuery as { tech?: unknown; device?: unknown };
+    if (raw?.device === 'AIR_CONDITIONER') return { tech: 'AC', ...GUIDES.AC };
+    const tech = raw?.device === 'FREEZER' ? 'COMPRESSOR' : coolingTechSchema.catch('PELTIER').parse(raw?.tech);
     return { tech: tech === 'COMPRESSOR' ? 'COMPRESSOR' : 'PELTIER', ...GUIDES[tech === 'COMPRESSOR' ? 'COMPRESSOR' : 'PELTIER'] };
   },
 
@@ -141,7 +167,22 @@ export const fridgeBuildService = {
     const data = parseInput(buildCreateSchema, body);
     if (!data.items.length) throw new AppError(400, 'Chưa chọn linh kiện nào.');
     const { picked } = await loadPicked(data.items);
-    const result = evaluate(picked, data.mode, await getFees());
+    const result = evaluate(picked, data.mode, await getFees(), { device: data.device, areaM2: data.areaM2 });
+    // Chống lưu trùng: cùng loại thiết bị + cùng bộ linh kiện + cùng kiểu lắp thì dùng lại bản cũ
+    const sig = signature(picked.map(({ part, quantity }) => ({ componentId: part.id, quantity })));
+    if (data.saveOnly) {
+      const saved = await prisma.fridgeBuild.findMany({ where: { userId, status: 'SAVED', device: data.device, mode: data.mode }, include: buildInclude });
+      const same = saved.find((b) => signature(b.items as { componentId: string; quantity: number }[]) === sig);
+      if (same) {
+        const b = await prisma.fridgeBuild.update({ where: { id: same.id }, data: { name: data.name || same.name, createdAt: new Date() }, include: buildInclude });
+        return { ...serializeBuild(b), duplicate: true };
+      }
+    } else {
+      // Bấm "Đặt" 2 lần liên tiếp: không tạo 2 đơn giống hệt trong 2 phút
+      const recent = await prisma.fridgeBuild.findMany({ where: { userId, status: 'NEW', device: data.device, createdAt: { gte: new Date(Date.now() - 120_000) } }, include: buildInclude });
+      const same = recent.find((b) => signature(b.items as { componentId: string; quantity: number }[]) === sig);
+      if (same) return { ...serializeBuild(same), duplicate: true };
+    }
     if (!data.saveOnly) {
       if (!result.ok) throw new AppError(400, `Cấu hình chưa tương thích: ${result.checks.filter((c) => c.level === 'error').map((c) => c.title).join(', ')}.`);
       if (!data.contactName || !data.phone || !data.address) throw new AppError(400, 'Cần họ tên, số điện thoại và địa chỉ giao hàng.');
@@ -152,7 +193,7 @@ export const fridgeBuildService = {
       try {
         const b = await prisma.fridgeBuild.create({
           data: {
-            code: newCode(), userId, mode: data.mode, status: data.saveOnly ? 'SAVED' : 'NEW', name: data.name || null,
+            code: newCode(data.device), userId, device: data.device, mode: data.mode, status: data.saveOnly ? 'SAVED' : 'NEW', name: data.name || null,
             tech: result.tech, items, specs: JSON.parse(JSON.stringify({ ...result.specs, checks: result.checks, gasFee: result.cost.gasFee })) as Prisma.InputJsonValue,
             partsCost: result.cost.partsCost, assemblyFee: result.cost.assemblyFee + result.cost.gasFee, shippingFee: result.cost.shippingFee, totalCost: result.cost.totalCost,
             contactName: data.contactName || null, phone: data.phone || null, address: data.address || null, note: data.note || null,
@@ -169,7 +210,9 @@ export const fridgeBuildService = {
 
   async listMine(userId: string, rawQuery: unknown) {
     const q = parseInput(buildQuerySchema, rawQuery);
-    const where: Prisma.FridgeBuildWhereInput = { userId, ...(q.status ? { status: q.status } : {}) };
+    await removeDuplicateSaved(userId);
+    // Đơn đã hủy không hiện trong "Đã lưu" (trừ khi hỏi riêng status=CANCELLED); Admin vẫn xem được
+    const where: Prisma.FridgeBuildWhereInput = { userId, ...(q.status ? { status: q.status } : { status: { not: 'CANCELLED' } }) };
     const [items, total] = await prisma.$transaction([
       prisma.fridgeBuild.findMany({ where, orderBy: { createdAt: 'desc' }, include: buildInclude, ...paginate(q.page, q.limit) }),
       prisma.fridgeBuild.count({ where }),
@@ -188,6 +231,7 @@ export const fridgeBuildService = {
     const b = await prisma.fridgeBuild.findFirst({ where: { id: parseId(rawId), userId } });
     if (!b) throw new AppError(404, 'Không tìm thấy đơn.');
     if (b.status === 'SAVED') { await prisma.fridgeBuild.delete({ where: { id: b.id } }); return { deleted: true }; }
+    if (b.status === 'CANCELLED') return { deleted: true };
     if (!['NEW', 'CONFIRMED'].includes(b.status)) throw new AppError(400, 'Đơn đang lắp ráp/giao hàng, hãy gọi CSKH để hủy.');
     return serializeBuild(await prisma.fridgeBuild.update({ where: { id: b.id }, data: { status: 'CANCELLED' }, include: buildInclude }));
   },
@@ -198,6 +242,7 @@ export const fridgeBuildService = {
     const where: Prisma.FridgeBuildWhereInput = {
       ...(q.status ? { status: q.status } : { status: { not: 'SAVED' } }),
       ...(q.mode ? { mode: q.mode } : {}),
+      ...(q.device ? { device: q.device } : {}),
       ...(q.q ? { OR: [
         { code: { contains: q.q, mode: 'insensitive' } },
         { contactName: { contains: q.q, mode: 'insensitive' } },

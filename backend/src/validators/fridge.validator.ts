@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { paginationSchema } from '../utils/http';
 
-export const fridgeCategorySchema = z.enum(['COOLING', 'CONDENSER', 'EVAPORATOR', 'CABINET', 'CONTROLLER', 'POWER', 'ACCESSORY']);
-export const coolingTechSchema = z.enum(['COMPRESSOR', 'PELTIER', 'ANY']);
+export const fridgeCategorySchema = z.enum(['COOLING', 'CONDENSER', 'EVAPORATOR', 'CABINET', 'CONTROLLER', 'POWER', 'ACCESSORY', 'AC_INDOOR', 'AC_OUTDOOR', 'AC_PIPE']);
+export const coolingTechSchema = z.enum(['COMPRESSOR', 'PELTIER', 'INVERTER', 'NON_INVERTER', 'ANY']);
+export const buildDeviceSchema = z.enum(['FRIDGE', 'FREEZER', 'AIR_CONDITIONER']);
 export const buildModeSchema = z.enum(['ASSEMBLED', 'DIY']);
 export const buildStatusSchema = z.enum(['SAVED', 'NEW', 'CONFIRMED', 'ASSEMBLING', 'DELIVERING', 'DONE', 'CANCELLED']);
 
@@ -13,6 +14,7 @@ export const componentCreateSchema = z.object({
   sku: z.string().trim().min(2).max(60).regex(/^[A-Za-z0-9._-]+$/, 'chỉ gồm chữ, số, . _ -'),
   category: fridgeCategorySchema,
   tech: coolingTechSchema.optional(),
+  devices: z.array(buildDeviceSchema).min(1).max(3).optional(),
   name: z.string().trim().min(1).max(255),
   brand: z.string().trim().max(100).nullish(),
   price: money,
@@ -43,6 +45,8 @@ export const componentQuerySchema = z.object({
 const itemSchema = z.object({ componentId: z.string().uuid(), quantity: z.coerce.number().int().min(1).max(10).default(1) });
 
 export const buildCheckSchema = z.object({
+  device: buildDeviceSchema.default('FRIDGE'),
+  areaM2: z.coerce.number().min(5).max(200).optional(), // máy lạnh: diện tích phòng
   mode: buildModeSchema.default('ASSEMBLED'),
   items: z.array(itemSchema).max(30),
 });
@@ -57,7 +61,9 @@ export const buildCreateSchema = buildCheckSchema.extend({
 }).strict();
 
 export const recommendSchema = z.object({
-  volume: z.coerce.number().int().min(10).max(500).default(50),
+  device: buildDeviceSchema.default('FRIDGE'),
+  volume: z.coerce.number().int().min(10).max(500).optional(),
+  area: z.coerce.number().min(5).max(200).optional(),
   tech: coolingTechSchema.optional(),
   smart: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
@@ -65,6 +71,7 @@ export const recommendSchema = z.object({
 export const buildQuerySchema = paginationSchema.extend({
   status: buildStatusSchema.optional(),
   mode: buildModeSchema.optional(),
+  device: buildDeviceSchema.optional(),
   q: z.string().trim().max(100).optional(),
 });
 
