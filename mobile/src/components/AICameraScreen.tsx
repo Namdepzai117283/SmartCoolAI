@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
+import { generateAIResponse } from '../services/aiService';
+import { VISION_PROMPT, imageToDataUrl, lmChat } from '../services/lmStudio';
+
 type Props = {
   onBack: () => void;
 };
@@ -23,6 +26,7 @@ export default function AICameraScreen({ onBack }: Props) {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{ text: string; source: 'lm' | 'fallback'; note?: string } | null>(null);
 
   async function takePhoto() {
     try {
@@ -80,7 +84,7 @@ export default function AICameraScreen({ onBack }: Props) {
     }
   }
 
-  function analyzeImage() {
+  async function analyzeImage() {
     if (!imageUri) {
       Alert.alert(
         'Chưa có ảnh',
@@ -90,19 +94,42 @@ export default function AICameraScreen({ onBack }: Props) {
     }
 
     setLoading(true);
-
-    // Chưa có backend AI để gửi ảnh phân tích.
-    setLoading(false);
-
-    Alert.alert(
-      'Đã chuẩn bị ảnh',
-      'Ảnh và mô tả đã sẵn sàng. Chức năng phân tích bằng AI thật sẽ được kết nối ở giai đoạn backend.'
-    );
+    setResult(null);
+    try {
+      const dataUrl = await imageToDataUrl(imageUri);
+      const text = await lmChat(
+        [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: VISION_PROMPT + (description.trim() ? `\nNgười dùng mô tả: ${description.trim()}` : '') },
+              { type: 'image_url', image_url: { url: dataUrl } },
+            ],
+          },
+        ],
+        650,
+        120_000
+      );
+      setResult({ text, source: 'lm' });
+    } catch (error) {
+      // Không gọi được model ảnh -> gợi ý theo phần mô tả.
+      const fallback = description.trim()
+        ? generateAIResponse(description.trim()).content
+        : 'Hãy ghi thêm mô tả (loại thiết bị, hãng, mã lỗi, triệu chứng) để nhận gợi ý dự phòng.';
+      setResult({
+        text: fallback,
+        source: 'fallback',
+        note: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   function removePhoto() {
     setImageUri(null);
     setDescription('');
+    setResult(null);
   }
 
   return (
@@ -128,7 +155,7 @@ export default function AICameraScreen({ onBack }: Props) {
 
         <Text style={styles.subtitle}>
           Chụp ảnh hoặc tải ảnh thiết bị điện lạnh để
-          chuẩn bị cho quá trình phân tích sự cố.
+          AI đọc tem, mã lỗi và gợi ý cách xử lý.
         </Text>
       </View>
 
@@ -227,16 +254,26 @@ export default function AICameraScreen({ onBack }: Props) {
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.analyzeText}>
-              ✦ Chuẩn bị phân tích hình ảnh
+              ✦ Phân tích bằng AI
             </Text>
           )}
         </TouchableOpacity>
 
         <Text style={styles.demoNote}>
-          Chưa kết nối AI nhận diện hình ảnh. Ảnh chưa
-          được gửi đến máy chủ.
+          Ảnh được thu nhỏ rồi gửi tới model AI Vision (LM Studio).
+          Lần đầu có thể mất 10-30 giây.
         </Text>
       </View>
+
+      {result && (
+        <View style={[styles.card, styles.resultCard]}>
+          <Text style={styles.resultTag}>
+            {result.source === 'lm' ? '✦ Kết quả từ AI Vision (LM Studio)' : '⚠ Gợi ý dự phòng theo mô tả'}
+          </Text>
+          <Text style={styles.resultText}>{result.text}</Text>
+          {result.note ? <Text style={styles.demoNote}>{result.note}</Text> : null}
+        </View>
+      )}
 
       <View style={styles.tipsCard}>
         <Text style={styles.tipsTitle}>
@@ -426,6 +463,21 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 14,
+  },
+  resultCard: {
+    borderColor: '#BFDDFF',
+    backgroundColor: '#F7FBFF',
+  },
+  resultTag: {
+    color: BLUE,
+    fontWeight: '800',
+    fontSize: 13,
+    marginBottom: 10,
+  },
+  resultText: {
+    color: '#1E293B',
+    fontSize: 15,
+    lineHeight: 23,
   },
   demoNote: {
     color: '#94A3B8',

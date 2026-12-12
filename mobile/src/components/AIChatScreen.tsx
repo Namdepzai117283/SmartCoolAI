@@ -36,6 +36,15 @@ import {
   sendAIMessage,
 } from '../services/aiService';
 
+import {
+  ASSIST_SYSTEM_PROMPT,
+  VISION_PROMPT,
+  getLmConfig,
+  imageToDataUrl,
+  lmChat,
+  type LmMessage,
+} from '../services/lmStudio';
+
 // ==================================================
 // MÀU SẮC
 // ==================================================
@@ -400,6 +409,13 @@ export default function AIChatScreen({
 
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [lmReady, setLmReady] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getLmConfig().then((cfg) => alive && setLmReady(Boolean(cfg.url))).catch(() => alive && setLmReady(false));
+    return () => { alive = false; };
+  }, []);
 
   const [selectedImage, setSelectedImage] =
     useState<string | null>(null);
@@ -554,7 +570,7 @@ export default function AIChatScreen({
   // GỬI TIN NHẮN VÀ HÌNH ẢNH
   // ==================================================
 
-  function handleSend(question?: string) {
+  async function handleSend(question?: string) {
     const imageUri =
       question === undefined
         ? selectedImage ?? undefined
@@ -669,6 +685,38 @@ export default function AIChatScreen({
               ? generatedReply.recommendations
               : undefined,
           };
+        }
+
+        // Trả lời bằng model LM Studio khi có link; lỗi thì giữ câu trả lời dự phòng.
+        const lmIntents = ['general', 'diagnosis', 'maintenance', 'repair', 'guide', 'image-analysis'];
+        const structured = Boolean(generatedReply.recommendations?.length || generatedReply.estimate);
+        if (imageUri || (!structured && lmIntents.includes(generatedReply.intent ?? 'general'))) {
+          try {
+            const history: LmMessage[] = previousConversation.messages
+              .filter((m) => m.role === 'user' || m.role === 'assistant')
+              .slice(-4)
+              .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content.slice(0, 300) }));
+            const userContent: LmMessage['content'] = imageUri
+              ? [
+                  { type: 'text', text: VISION_PROMPT + (typedContent ? `\nNgười dùng mô tả: ${typedContent}` : '') },
+                  { type: 'image_url', image_url: { url: await imageToDataUrl(imageUri) } },
+                ]
+              : content;
+            const answer = await lmChat(
+              imageUri
+                ? [{ role: 'user', content: userContent }]
+                : [{ role: 'system', content: ASSIST_SYSTEM_PROMPT }, ...history, { role: 'user', content: userContent }],
+              imageUri ? 650 : 400
+            );
+            assistantMessage = {
+              ...assistantMessage,
+              content: answer,
+              isDemo: false,
+              actions: imageUri && !typedContent ? undefined : assistantMessage.actions,
+            };
+          } catch {
+            // Không gọi được LM Studio -> dùng câu trả lời có sẵn bên dưới.
+          }
         }
 
         const nextConversation: AIConversation = {
@@ -967,7 +1015,11 @@ export default function AIChatScreen({
 
             <View style={styles.demoBadge}>
               <Text style={styles.demoBadgeText}>
-                ✨ Trợ lý thông minh · Chế độ demo
+                {lmReady
+                  ? '✨ Đang dùng model AI LM Studio'
+                  : lmReady === false
+                    ? '✨ Trả lời nhanh có sẵn · chưa bật LM Studio'
+                    : '✨ Đang kiểm tra kết nối AI...'}
               </Text>
             </View>
           </View>

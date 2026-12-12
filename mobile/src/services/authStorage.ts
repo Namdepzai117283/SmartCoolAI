@@ -1,5 +1,15 @@
 
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStoreNative from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+// Trên web không có SecureStore -> dùng localStorage để chạy thử trên trình duyệt.
+const SecureStore = Platform.OS === 'web'
+  ? {
+      setItemAsync: async (k: string, v: string) => { globalThis.localStorage?.setItem(k, v); },
+      getItemAsync: async (k: string) => globalThis.localStorage?.getItem(k) ?? null,
+      deleteItemAsync: async (k: string) => { globalThis.localStorage?.removeItem(k); },
+    }
+  : SecureStoreNative;
 
 // ==========================================
 // STORAGE KEY

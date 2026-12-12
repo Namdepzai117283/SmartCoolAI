@@ -32,6 +32,10 @@ import CompareScreen from '../components/CompareScreen';
 import KnowledgeLibraryScreen from '../components/KnowledgeLibraryScreen';
 import CostEstimateScreen from '../components/CostEstimateScreen';
 import UsageGuideScreen from '../components/UsageGuideScreen';
+import ShopScreen from '../components/ShopScreen';
+import ServiceRequestScreen from '../components/ServiceRequestScreen';
+import VibrationCheckScreen from '../components/VibrationCheckScreen';
+import AISettingsScreen from '../components/AISettingsScreen';
 
 import type {
   AIAction,
@@ -56,6 +60,10 @@ type Page =
   | 'library'
   | 'estimate'
   | 'guide'
+  | 'shop'
+  | 'service'
+  | 'vibration'
+  | 'aisettings'
   | 'history'
   | 'account';
 
@@ -155,6 +163,9 @@ export default function HomeScreen() {
 
   const [featureReturnPage, setFeatureReturnPage] =
     useState<Page>('home');
+
+  const [serviceNote, setServiceNote] =
+    useState<string | undefined>(undefined);
 
   // BÀN PHÍM
 
@@ -664,6 +675,23 @@ export default function HomeScreen() {
 
       case 'guide':
         setPage('guide');
+        break;
+
+      case 'shop':
+        setPage('shop');
+        break;
+
+      case 'service':
+        setServiceNote(undefined);
+        setPage('service');
+        break;
+
+      case 'vibration':
+        setPage('vibration');
+        break;
+
+      case 'aisettings':
+        setPage('aisettings');
         break;
 
       default:
@@ -1438,6 +1466,63 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() =>
+              openAccountFeature('shop')
+            }
+          >
+            <Text style={styles.menuIcon}>
+              📦
+            </Text>
+
+            <Text style={styles.menuLabel}>
+              Cửa hàng và đơn hàng
+            </Text>
+
+            <Text style={styles.menuArrow}>
+              ›
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() =>
+              openAccountFeature('service')
+            }
+          >
+            <Text style={styles.menuIcon}>
+              🧑‍🔧
+            </Text>
+
+            <Text style={styles.menuLabel}>
+              Yêu cầu kỹ thuật viên
+            </Text>
+
+            <Text style={styles.menuArrow}>
+              ›
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() =>
+              openAccountFeature('aisettings')
+            }
+          >
+            <Text style={styles.menuIcon}>
+              🤖
+            </Text>
+
+            <Text style={styles.menuLabel}>
+              Cài đặt AI (LM Studio)
+            </Text>
+
+            <Text style={styles.menuArrow}>
+              ›
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() =>
               openAccountFeature('library')
             }
           >
@@ -1499,8 +1584,8 @@ export default function HomeScreen() {
           </Text>
 
           <Text style={styles.profileNote}>
-            Tài khoản được xác thực qua Backend.
-            Lịch sử hội thoại được lưu riêng theo tài khoản trên thiết bị, chưa đồng bộ với Web.
+            Tài khoản đăng nhập bằng JWT qua máy chủ SmartCool.
+            Lịch sử hội thoại, đơn hàng và yêu cầu kỹ thuật viên được lưu trên máy chủ, dùng chung với bản Web.
           </Text>
         </View>
 
@@ -1657,6 +1742,39 @@ export default function HomeScreen() {
 
       case 'account':
         return renderAccount();
+
+      case 'shop':
+        return (
+          <ShopScreen
+            onBack={goBackFromFeature}
+            profile={{ name, phone, address }}
+          />
+        );
+
+      case 'service':
+        return (
+          <ServiceRequestScreen
+            key={serviceNote ?? 'service'}
+            onBack={goBackFromFeature}
+            defaultAddress={address}
+            initialType={serviceNote ? 'REPAIR' : undefined}
+            initialNote={serviceNote}
+          />
+        );
+
+      case 'vibration':
+        return (
+          <VibrationCheckScreen
+            onBack={goBackFromFeature}
+            onBookTechnician={(note) => {
+              setServiceNote(note);
+              setPage('service');
+            }}
+          />
+        );
+
+      case 'aisettings':
+        return <AISettingsScreen onBack={goBackFromFeature} />;
 
       default:
         return (

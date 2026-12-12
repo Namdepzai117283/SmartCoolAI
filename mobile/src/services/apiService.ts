@@ -5,8 +5,11 @@ import { Platform } from 'react-native';
 // CẤU HÌNH API
 // ==========================================
 
+// Mặc định dùng máy chủ thật trên Render; đặt EXPO_PUBLIC_API_URL để chạy với backend trên máy.
+export const DEFAULT_API_URL = 'https://smartcool-ai-api.onrender.com/api';
+
 export const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL || ''
+  process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL
 ).replace(/\/+$/, '');
 
 // ==========================================
@@ -61,7 +64,7 @@ export async function apiRequest<T>(
 
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 15000);
+  }, 60000);
 
   try {
     const headers: Record<string, string> = {
@@ -122,7 +125,7 @@ export async function apiRequest<T>(
 
     if (controller.signal.aborted) {
       throw new ApiError(
-        'Kết nối quá thời gian. Vui lòng thử lại.'
+        'Máy chủ phản hồi chậm (có thể đang khởi động sau thời gian nghỉ). Vui lòng thử lại sau ít giây.'
       );
     }
 

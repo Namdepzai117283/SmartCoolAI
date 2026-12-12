@@ -17,7 +17,10 @@ type FeatureId =
   | 'library'
   | 'diagnosis'
   | 'estimate'
-  | 'guide';
+  | 'guide'
+  | 'shop'
+  | 'service'
+  | 'vibration';
 
 type Feature = {
   id: FeatureId;
@@ -36,6 +39,30 @@ type Props = {
 const BLUE = '#0878E8';
 
 const features: Feature[] = [
+  {
+    id: 'shop',
+    icon: '🛍️',
+    title: 'Cửa hàng',
+    subtitle: 'Mua máy và linh kiện',
+    color: '#DC2626',
+    background: '#FEECEC',
+  },
+  {
+    id: 'service',
+    icon: '🧑‍🔧',
+    title: 'Đặt thợ',
+    subtitle: 'Sửa, vệ sinh tận nhà',
+    color: '#0E7490',
+    background: '#E0F7FA',
+  },
+  {
+    id: 'vibration',
+    icon: '📳',
+    title: 'Đo rung',
+    subtitle: 'Cảm biến điện thoại',
+    color: '#7C3AED',
+    background: '#F1EBFF',
+  },
   {
     id: 'chat',
     icon: '✦',
